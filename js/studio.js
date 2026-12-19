@@ -1,8 +1,8 @@
 // 场景工坊 —— 把大厅当成一幅可以随手调整的画
-// 配色、灯光、油画后期、家具摆位、装饰小物都可以改，改完自动记在这台设备里。
+// 配色、灯光、油画后期、唱片机摆位、装饰小物都可以改，改完自动记在这台设备里。
 import { PROP_META, DECOR_META, DEFAULT_SCENE } from './world.js';
 
-export const STORE_KEY = 'nightlobby.scene.v1';
+export const STORE_KEY = 'nightlobby.scene.v2';
 
 export function loadStoredScene() {
   try {
@@ -30,9 +30,9 @@ const PRESETS = [
   },
   {
     id: 'zaun', name: '祖安霓虹', desc: '深青暗墙 · 海克斯绿与紫月',
-    colors: { wall: '#254a48', metal: '#66d6a8', velvet: '#3c2b5e', velvetDeep: '#1c1433', lamp: '#7dffc0', moon: '#a66bff', candle: '#ff5fa2' },
-    look: { exposure: 1.82, saturation: 1.18, warm: 0.34, grain: 0.5, ink: 0.56, vignette: 0.5 },
-    intensity: 1.12, lights: true
+    colors: { wall: '#2c4644', metal: '#7cc3a5', velvet: '#3c2b5e', velvetDeep: '#1c1433', lamp: '#93e6bd', moon: '#9a7ce0', candle: '#f07a9e' },
+    look: { exposure: 1.70, saturation: 1.08, warm: 0.42, grain: 0.46, ink: 0.52, vignette: 0.46 },
+    intensity: 1.0, lights: true
   },
   {
     id: 'mist', name: '雾港清晨', desc: '灰蓝墙纸 · 柔和晨光',
@@ -48,8 +48,7 @@ const COLOR_META = [
   ['velvet', '丝绒'],
   ['velvetDeep', '丝绒暗部'],
   ['lamp', '灯光'],
-  ['moon', '月光 / 窗'],
-  ['candle', '烛火']
+  ['moon', '月光 / 窗']
 ];
 
 const LOOK_SLIDERS = [
@@ -76,7 +75,7 @@ export function createStudio({ world, toast, canOpen, onOpen, onClose }) {
       <div>
         <div class="st-kicker">THE SCENE WORKSHOP</div>
         <h2>场景工坊</h2>
-        <p class="st-sub">配色、灯光、滤镜、家具和小摆设都可以随手改。改动会自动记在这台设备上。</p>
+        <p class="st-sub">配色、灯光、滤镜、唱片机和小摆设都可以随手改。改动会自动记在这台设备上。</p>
       </div>
       <button id="studio-close" class="st-close" type="button" title="关闭工坊 (Esc)" aria-label="关闭工坊">×</button>
     </div>
@@ -94,8 +93,8 @@ export function createStudio({ world, toast, canOpen, onOpen, onClose }) {
         <div id="st-look"></div>
       </section>
       <section class="st-section">
-        <h3>家具摆位</h3>
-        <p class="st-note">挪动带碰撞的家具时，你走进大厅后也会被它挡住。</p>
+        <h3>陈设摆位</h3>
+        <p class="st-note">大厅里只留了唱片机；挪动它时，你走进大厅后也会被它挡住。</p>
         <div id="st-props"></div>
       </section>
       <section class="st-section">
@@ -335,12 +334,14 @@ export function createStudio({ world, toast, canOpen, onOpen, onClose }) {
     setStatus('改动会保存在这台设备的浏览器里', true);
     panel.classList.remove('hidden');
     panel.setAttribute('aria-hidden', 'false');
+    requestAnimationFrame(() => panel.classList.add('show'));
     if (onOpen) onOpen();
   }
 
   function close() {
     if (panel.classList.contains('hidden')) return;
     saveNow();
+    panel.classList.remove('show');
     panel.classList.add('hidden');
     panel.setAttribute('aria-hidden', 'true');
     if (onClose) onClose();

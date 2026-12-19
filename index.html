@@ -4,16 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <title>夜行大厅 · THE NIGHT LOBBY</title>
-  <meta name="description" content="一间可以走进去的个人主页：十四张照片、一段放映、一张午夜电台，还有我。">
+  <meta name="description" content="一间可以走进去的个人主页：十四张照片、一扇泛着白光的门、一张午夜电台，还有我。">
   <meta name="theme-color" content="#060a0c">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <link rel="modulepreload" href="./vendor/three.module.min.js">
+  <link rel="preload" href="./assets/fonts/zcool-xiaowei.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./assets/fonts/cormorant.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./css/style.css">
   <script type="importmap">
     {
       "imports": {
         "three": "./vendor/three.module.min.js",
-        "three/addons/": "./vendor/addons/"
+        "three/addons/": "./vendor/addons/",
+        "@sparkjsdev/spark": "./vendor/spark/spark.module.min.js"
       }
     }
   </script>
@@ -26,6 +29,27 @@
 
   <div id="vignette"></div>
 
+  <!-- ── 白光过场 / 白厅界面 ───────────────────────────── -->
+  <div id="veil" aria-hidden="true">
+    <div class="veil-inner">
+      <div class="veil-kicker">THE WHITE HALL</div>
+      <div id="veil-text">白光正在凝聚…</div>
+    </div>
+  </div>
+  <div id="museum-ui" aria-hidden="true">
+    <div class="museum-brand">
+      <span class="m-kicker">THE WHITE HALL · 展品 01</span>
+      <span class="m-title">白 厅</span>
+    </div>
+    <div class="museum-foot">
+      <span id="museum-hint">
+        <span class="m-hint-desk">W A S D 移动 · 鼠标环视 · 按 E 返回大厅</span>
+        <span class="m-hint-touch">左下摇杆移动 · 画面右侧拖动环视 · 点「返回大厅」</span>
+      </span>
+      <button id="btn-exit-museum" type="button" class="btn small ghost">← 返回大厅</button>
+    </div>
+  </div>
+
   <!-- ── 游戏内 HUD ─────────────────────────────────── -->
   <div id="hud">
     <div id="brand">
@@ -33,8 +57,9 @@
       <span class="en">THE NIGHT LOBBY</span>
     </div>
     <div id="hud-buttons">
-      <button id="btn-music" type="button" title="开关背景音乐">♫ 午夜电台</button>
-      <button id="btn-studio" type="button" title="场景工坊 (G)">✦ 场景工坊</button>
+      <button id="btn-music" type="button" title="开关背景音乐：午夜电台">♫ 电台</button>
+      <button id="btn-studio" type="button" title="场景工坊 (G)：调色、灯光、装饰">✦ 场景</button>
+      <button id="btn-content" type="button" title="内容工坊 (C)：换照片、改文案">✎ 内容</button>
       <button id="btn-help" type="button" title="操作说明" aria-label="操作说明">?</button>
     </div>
     <div id="crosshair" aria-hidden="true"></div>
@@ -42,7 +67,7 @@
       <kbd class="key">E</kbd>
       <span id="prompt-text"></span>
     </div>
-    <div id="hint">W A S D 移动 · 鼠标环视 · E 互动 · G 工坊 · Esc 暂停</div>
+    <div id="hint">W A S D 移动 · 鼠标环视 · E 互动 · G 场景 · C 内容 · Esc 暂停</div>
     <div id="toast" role="status" aria-live="polite"></div>
     <div id="music-chip" title="点击暂停电台">♪ 午夜电台 · 播放中</div>
   </div>
@@ -61,12 +86,12 @@
       <div class="intro-rule"><span></span>✦<span></span></div>
       <p id="intro-tagline">一间可以走进去的个人主页。灯已经为你留着。</p>
       <div class="intro-chips" aria-hidden="true">
-        <span>照片墙</span><span>午夜放映</span><span>午夜电台</span><span>关于我</span>
+        <span>照片墙</span><span>白光之门</span><span>午夜电台</span><span>关于我</span>
       </div>
       <button id="enter-btn" class="btn primary" type="button" disabled>正在点亮大厅…</button>
       <p id="intro-error" hidden role="alert"></p>
       <div class="intro-foot">
-        <span>W A S D 移动 · 鼠标环视 · E 互动 · G 工坊 · Esc 暂停</span>
+        <span>W A S D 移动 · 鼠标环视 · E 互动 · G 场景 · C 内容 · Esc 暂停</span>
         <span class="sep">◆</span>
         <span>触屏：左下摇杆走路 · 右侧拖动环顾</span>
       </div>
@@ -81,11 +106,13 @@
       <h2>暂停</h2>
       <p>大厅的灯还亮着。</p>
       <button id="pause-resume" class="btn primary" type="button">继续探索</button>
+      <button id="pause-museum-exit" class="btn ghost" type="button">离开白厅，回到大厅</button>
       <div class="pause-keys">
         <kbd>W A S D</kbd><span>在厅里四处走走</span>
         <kbd>鼠标</kbd><span>环顾四周，把准星对准感兴趣的东西</span>
         <kbd>E / 左键</kbd><span>和准星对准的东西互动</span>
         <kbd>G</kbd><span>打开场景工坊，自己调这座大厅</span>
+        <kbd>C</kbd><span>打开内容工坊：换本地照片、上传本地视频、改文案</span>
         <kbd>Esc</kbd><span>释放鼠标 / 暂停</span>
       </div>
     </div>
@@ -93,6 +120,8 @@
 
   <!-- ── 场景工坊（右侧面板，由 studio.js 填充）───────── -->
   <aside id="studio" class="hidden" aria-hidden="true" aria-label="场景工坊"></aside>
+  <!-- ── 内容工坊（右侧面板，由 contentstudio.js 填充）─── -->
+  <aside id="content-studio" class="hidden" aria-hidden="true" aria-label="内容工坊"></aside>
 
   <!-- ── 互动弹窗 ───────────────────────────────────── -->
   <div id="modal" class="hidden" role="dialog" aria-modal="true">
