@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <title>夜行大厅 · THE NIGHT LOBBY</title>
+  <meta name="description" content="一间可以走进去的个人主页：十四张照片、一段放映、一张午夜电台，还有我。">
+  <meta name="theme-color" content="#060a0c">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="modulepreload" href="./vendor/three.module.min.js">
+  <link rel="stylesheet" href="./css/style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.min.js",
+        "three/addons/": "./vendor/addons/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <div id="app">
+    <canvas id="scene" tabindex="0" aria-label="夜行大厅 · 可探索的三维空间"></canvas>
+  </div>
+
+  <div id="vignette"></div>
+
+  <!-- ── 游戏内 HUD ─────────────────────────────────── -->
+  <div id="hud">
+    <div id="brand">
+      <span class="cn">夜行大厅</span>
+      <span class="en">THE NIGHT LOBBY</span>
+    </div>
+    <div id="hud-buttons">
+      <button id="btn-music" type="button" title="开关背景音乐">♫ 午夜电台</button>
+      <button id="btn-studio" type="button" title="场景工坊 (G)">✦ 场景工坊</button>
+      <button id="btn-help" type="button" title="操作说明" aria-label="操作说明">?</button>
+    </div>
+    <div id="crosshair" aria-hidden="true"></div>
+    <div id="prompt">
+      <kbd class="key">E</kbd>
+      <span id="prompt-text"></span>
+    </div>
+    <div id="hint">W A S D 移动 · 鼠标环视 · E 互动 · G 工坊 · Esc 暂停</div>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="music-chip" title="点击暂停电台">♪ 午夜电台 · 播放中</div>
+  </div>
+
+  <div id="touch" aria-hidden="true">
+    <div id="joy"><div id="joy-knob"></div></div>
+    <button id="btn-interact" type="button">互动</button>
+  </div>
+
+  <!-- ── 封面 ───────────────────────────────────────── -->
+  <div id="intro">
+    <div class="intro-inner">
+      <div class="intro-kicker">A SMALL PLACE FOR MY PHOTOS, VOICES &amp; NIGHTS</div>
+      <h1 id="intro-title">夜行大厅</h1>
+      <div id="intro-sub">THE NIGHT LOBBY</div>
+      <div class="intro-rule"><span></span>✦<span></span></div>
+      <p id="intro-tagline">一间可以走进去的个人主页。灯已经为你留着。</p>
+      <div class="intro-chips" aria-hidden="true">
+        <span>照片墙</span><span>午夜放映</span><span>午夜电台</span><span>关于我</span>
+      </div>
+      <button id="enter-btn" class="btn primary" type="button" disabled>正在点亮大厅…</button>
+      <p id="intro-error" hidden role="alert"></p>
+      <div class="intro-foot">
+        <span>W A S D 移动 · 鼠标环视 · E 互动 · G 工坊 · Esc 暂停</span>
+        <span class="sep">◆</span>
+        <span>触屏：左下摇杆走路 · 右侧拖动环顾</span>
+      </div>
+      <div class="intro-credit">© 夜行大厅 · 一个可以走进去的个人主页</div>
+    </div>
+  </div>
+
+  <!-- ── 暂停 ───────────────────────────────────────── -->
+  <div id="pause" class="hidden" role="dialog" aria-modal="true" aria-label="已暂停">
+    <div class="pause-card">
+      <div class="pause-kicker">PAUSED</div>
+      <h2>暂停</h2>
+      <p>大厅的灯还亮着。</p>
+      <button id="pause-resume" class="btn primary" type="button">继续探索</button>
+      <div class="pause-keys">
+        <kbd>W A S D</kbd><span>在厅里四处走走</span>
+        <kbd>鼠标</kbd><span>环顾四周，把准星对准感兴趣的东西</span>
+        <kbd>E / 左键</kbd><span>和准星对准的东西互动</span>
+        <kbd>G</kbd><span>打开场景工坊，自己调这座大厅</span>
+        <kbd>Esc</kbd><span>释放鼠标 / 暂停</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── 场景工坊（右侧面板，由 studio.js 填充）───────── -->
+  <aside id="studio" class="hidden" aria-hidden="true" aria-label="场景工坊"></aside>
+
+  <!-- ── 互动弹窗 ───────────────────────────────────── -->
+  <div id="modal" class="hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <button id="modal-close" type="button" aria-label="关闭">×</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <noscript>
+    <div style="position:fixed;inset:0;z-index:99;background:#060a0c;color:#efe2c4;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-family:Georgia,serif;">
+      夜行大厅需要启用 JavaScript 才能进入。请在浏览器设置里允许 JavaScript 后刷新页面。
+    </div>
+  </noscript>
+
+  <script src="./js/content.js"></script>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
