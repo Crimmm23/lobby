@@ -54,6 +54,9 @@ let errShown = false;
 
 // ── 启动 ─────────────────────────────────────────────
 async function boot() {
+  // 开场加载画面：先铺上三张相纸（默认或上次改好的），再慢慢点亮大厅
+  applyVeilPhotos();
+  setBootProgress(8, '正在点亮大厅…');
   try {
     const loaded = await initContent();
     baseContent = loaded.base;
@@ -64,6 +67,8 @@ async function boot() {
     baseContent = JSON.parse(JSON.stringify(window.LOBBY_CONTENT || {}));
     content = baseContent;
   }
+  applyVeilPhotos();
+  setBootProgress(22, '正在搭建大厅…');
 
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -78,6 +83,12 @@ async function boot() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.75;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  setBootProgress(36, '正在布置灯光与陈设…');
+
+  // 白厅资源在后台提前下载（与大厅搭建并行），进入时再用 warmMuseum() 等同一份结果
+  const modelWarm = fetchModelBytes('./assets/models/person.spz', onMuseumProgress)
+    .catch((e) => { console.warn('3DGS 模型预下载失败，进入时再重试', e); return null; });
+  warmMuseum(modelWarm).catch((e) => console.warn('白厅预热失败', e));
 
   try {
     postfx = new LobbyPostFX(renderer);
@@ -101,6 +112,7 @@ async function boot() {
     showFatal('大厅搭建失败：' + (e && e.message ? e.message : e));
     return;
   }
+  setBootProgress(62, '正在清扫房间…');
 
   // 让画布可被键盘/触摸操作
   canvas.setAttribute('tabindex', '0');
@@ -143,6 +155,7 @@ async function boot() {
 
   // 封面文字
   applyContentTexts();
+  setBootProgress(86, '正在挂上门牌…');
   const enterBtn = $('#enter-btn');
   enterBtn.disabled = false;
   enterBtn.textContent = '推 门 进 入';
@@ -152,11 +165,16 @@ async function boot() {
 
   onResize();
   if (new URLSearchParams(location.search).has('debug')) exposeDebug();
+  applyVeilPhotos();
+  setBootProgress(100, '欢迎来到' + (content.siteName || '夜行大厅'));
+  await wait(420);
+  document.body.classList.remove('booting');
 }
 
 function showFatal(msg) {
   if (errShown) return;
   errShown = true;
+  document.body.classList.remove('booting');
   const box = $('#intro-error');
   if (box) { box.textContent = msg; box.hidden = false; }
   const btn = $('#enter-btn'); if (btn) { btn.disabled = true; btn.textContent = '无法进入'; }
@@ -214,7 +232,25 @@ function toggleWorkshop(mode) {
 // ── 白厅（纯白美术馆）的进入与离开 ─────────────────────
 const veilEl = $('#veil');
 const veilText = $('#veil-text');
+const veilBar = $('#veil-bar');
+const veilProgress = $('#veil-progress');
+const veilKicker = $('#veil-kicker');
 function setVeil(text) { if (veilText) veilText.textContent = text || ''; }
+function setBootProgress(pct, text) {
+  if (veilBar) veilBar.style.width = Math.max(0, Math.min(100, pct)) + '%';
+  if (veilProgress) veilProgress.classList.remove('indeterminate');
+  if (text) setVeil(text);
+}
+// 加载画面上的三张相纸：来自「内容工坊 → 加载画面照片」，没设置就用照片墙前三张
+function applyVeilPhotos() {
+  const box = $('#veil-photos');
+  if (!box) return;
+  const list = (content.loadingPhotos && content.loadingPhotos.length) ? content.loadingPhotos : (content.photos || []);
+  box.innerHTML = list.slice(0, 3).map((p, i) => {
+    const src = photoSrc(p, i);
+    return `<figure class="veil-photo vp-${i + 1}"><div class="vp-img"><img src="${esc(src)}" alt="${esc(p.title || '照片')}"></div><figcaption><b>${esc(p.title || '')}</b><span>${esc(p.caption || '')}</span></figcaption></figure>`;
+  }).join('');
+}
 
 function onMuseumProgress(ev) {
   if (!ev || typeof ev.loaded !== 'number' || !ev.total) { setVeil('白光正在凝聚…'); return; }
@@ -222,21 +258,58 @@ function onMuseumProgress(ev) {
   setVeil('白光正在凝聚… ' + pct + '%');
 }
 
+// 提前流式下载 3DGS 模型并报告字节进度；下载结果直接交给 SplatMesh（不必等 Spark 模块就位）
+async function fetchModelBytes(url, onProgress) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('模型下载失败：' + res.status);
+  const total = Number(res.headers.get('content-length')) || 0;
+  const reader = res.body.getReader();
+  const chunks = [];
+  let loaded = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    loaded += value.length;
+    try { if (onProgress) onProgress({ loaded, total }); } catch (e) {}
+  }
+  const bytes = new Uint8Array(loaded);
+  let off = 0;
+  for (const c of chunks) { bytes.set(c, off); off += c.length; }
+  return bytes;
+}
+
+// 白厅预热：在后台把 museum.js、Spark 渲染器和 3DGS 模型准备好，
+// 第一次穿过白光之门时不用再等下载。只创建一次，进入时复用。
+let museumWarm = null;
+function warmMuseum(modelBytes) {
+  if (museum) return Promise.resolve(museum);
+  if (!museumWarm) {
+    museumWarm = (async () => {
+      const mod = await import('./museum.js');
+      const m = await mod.createMuseum({ renderer, onProgress: onMuseumProgress, modelBytes });
+      museum = m;
+      return m;
+    })();
+    museumWarm.catch(() => { museumWarm = null; });
+  }
+  return museumWarm;
+}
+
 async function enterMuseum() {
   if (!world || !started || museumBusy || place !== 'lobby') return;
   museumBusy = true;
   keys.clear(); velX = 0; velZ = 0;
   setVeil('白光正在凝聚… 0%');
+  if (veilKicker) veilKicker.textContent = 'THE WHITE HALL';
   document.body.classList.add('whiteout');
   await wait(560);
   try {
-    if (!museum) {
-      const mod = await import('./museum.js');
-      museum = await mod.createMuseum({ renderer, onProgress: onMuseumProgress });
-    }
+    await warmMuseum();
   } catch (e) {
     console.error('白厅打开失败', e);
     document.body.classList.remove('whiteout');
+    if (veilKicker) veilKicker.textContent = 'THE NIGHT LOBBY';
     museumBusy = false;
     setVeil('');
     toast('白光没有接通：' + (e && e.message ? e.message : e));
@@ -244,7 +317,8 @@ async function enterMuseum() {
   }
   lobbySaved = { x: pos.x, z: pos.z, yaw, pitch };
   place = 'museum';
-  pos.set(0, EYE, 6.3); yaw = 0; pitch = 0.02;
+  // 手机竖屏 FOV 更大、画面更矮：入场略低头，让地面展签抬离底部摇杆与按钮
+  pos.set(0, EYE, 6.3); yaw = 0; pitch = isTouch ? -0.13 : 0.02;
   velX = 0; velZ = 0; bobT = 0;
   keys.clear(); current = null;
   world.setFocus(null); updatePrompt();
@@ -256,6 +330,7 @@ async function enterMuseum() {
   await wait(140);
   document.body.classList.remove('whiteout');
   museumBusy = false;
+  if (veilKicker) veilKicker.textContent = 'THE NIGHT LOBBY';
 }
 
 async function exitMuseum() {
@@ -266,6 +341,7 @@ async function exitMuseum() {
   document.body.classList.add('whiteout');
   await wait(560);
   place = 'lobby';
+  if (veilKicker) veilKicker.textContent = 'THE NIGHT LOBBY';
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.75;
   document.body.classList.remove('in-museum');
@@ -293,6 +369,7 @@ function applyContentTexts() {
   document.title = title + ' · ' + en;
   const desc = document.querySelector('meta[name="description"]');
   if (desc) desc.setAttribute('content', content.tagline || (title + ' — ' + en));
+  applyVeilPhotos();
 }
 
 function exposeDebug() {
@@ -422,7 +499,10 @@ function bindUI() {
     }
     if (!started) return;
     if (place === 'museum') {
-      if (e.code === 'KeyE') { exitMuseum(); e.preventDefault(); }
+      if (e.code === 'KeyE') { if (!paused) { exitMuseum(); e.preventDefault(); } return; }
+      if (paused) return;
+      keys.add(e.code);
+      if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
       return;
     }
     if (e.code === 'KeyG') {
@@ -800,7 +880,7 @@ function openHelp() {
         <li><kbd>C</kbd> —— 打开「内容工坊」：上传本地照片，改照片和封面文案</li>
         <li><kbd>Esc</kbd> —— 暂停，松开鼠标</li>
       </ul>
-      <p class="dim">大厅里可以：点墙上的任何一张照片看大图；拨动唱片机听「午夜电台」；点我的画框；按门边的灯开关；看看窗外的夜。南墙那扇泛着白光的门通往「白厅」——走到门前按 <kbd>E</kbd> 就能踏进去；在白厅里按 <kbd>E</kbd> 返回大厅。</p>
+      <p class="dim">大厅里可以：点墙上的任何一张照片看大图；拨动唱片机听「午夜电台」；按门边的灯开关；看看窗外的夜。南墙那扇长方形的纯白门通往「白厅」——走到门前按 <kbd>E</kbd> 就能踏进去。白厅里也能用 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / 方向键或手机摇杆自由走动，按 <kbd>E</kbd> 返回大厅。</p>
       <p class="dim">场景工坊和内容工坊里的改动会自动保存在这台设备的浏览器里。想让改动出现在别人的电脑上，要在工坊底部导出 JSON / media-pack.json，交给站长重新打包发布。</p>
       <p class="dim">触屏：左下摇杆走路，右半屏拖动看四周，轻点物品互动。</p>
     </div>`, 'is-help');

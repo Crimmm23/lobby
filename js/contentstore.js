@@ -102,6 +102,15 @@ function mergePack(base, pack) {
       return next;
     });
   }
+  if (Array.isArray(pack.loadingPhotos) && pack.loadingPhotos.length) {
+    base.loadingPhotos = (base.loadingPhotos || []).map((bp, i) => {
+      const pp = pack.loadingPhotos[i];
+      if (!pp || typeof pp !== 'object') return bp;
+      const next = { ...bp, title: clean(pp.title ?? bp.title, 60), caption: clean(pp.caption ?? bp.caption, 180) };
+      if (typeof pp.src === 'string' && pp.src) next.src = pp.src;
+      return next;
+    });
+  }
   if (pack.video && typeof pack.video === 'object') {
     base.video = { ...base.video, title: clean(pack.video.title ?? base.video.title, 60), caption: clean(pack.video.caption ?? base.video.caption, 180), bvid: clean(pack.video.bvid ?? base.video.bvid, 40) };
     if (typeof pack.video.src === 'string' && pack.video.src) base.video.src = pack.video.src;
@@ -119,6 +128,11 @@ export function docFromBase(base) {
     photos: (base.photos || []).map((p) => ({
       title: p.title || '', caption: p.caption || '', art: p.art || 'city',
       aspect: Number(p.aspect) || 1.2, seed: Number(p.seed) || 1,
+      mediaKey: '', srcFromBase: !!p.src
+    })),
+    loadingPhotos: (base.loadingPhotos || []).map((p) => ({
+      title: p.title || '', caption: p.caption || '', art: p.art || 'city',
+      aspect: Number(p.aspect) || 0.86, seed: Number(p.seed) || 1,
       mediaKey: '', srcFromBase: !!p.src
     })),
     video: {
@@ -139,6 +153,17 @@ function normalizeDoc(raw, base) {
     tagline: clean(raw.tagline ?? def.tagline, 180),
     photos: def.photos.map((dp, i) => {
       const rp = Array.isArray(raw.photos) ? raw.photos[i] : null;
+      if (!rp || typeof rp !== 'object') return dp;
+      return {
+        ...dp,
+        title: clean(rp.title ?? dp.title, 60),
+        caption: clean(rp.caption ?? dp.caption, 180),
+        mediaKey: typeof rp.mediaKey === 'string' ? rp.mediaKey : '',
+        srcFromBase: rp.srcFromBase === undefined ? dp.srcFromBase : !!rp.srcFromBase
+      };
+    }),
+    loadingPhotos: def.loadingPhotos.map((dp, i) => {
+      const rp = Array.isArray(raw.loadingPhotos) ? raw.loadingPhotos[i] : null;
       if (!rp || typeof rp !== 'object') return dp;
       return {
         ...dp,
@@ -184,6 +209,18 @@ export async function hydrateContent(doc, base) {
     photos.push(p);
   }
   out.photos = photos;
+  const loadingPhotos = [];
+  for (let i = 0; i < (base.loadingPhotos || []).length; i++) {
+    const bp = base.loadingPhotos[i] || {};
+    const dp = doc.loadingPhotos[i] || {};
+    const p = { ...bp, title: dp.title, caption: dp.caption, aspect: dp.aspect || 0.86, art: dp.art || bp.art || 'city', seed: dp.seed || bp.seed || 1 };
+    let src = '';
+    if (dp.mediaKey) src = await urlForBlob(dp.mediaKey);
+    else if (dp.srcFromBase) src = bp.src || '';
+    if (src) p.src = src; else delete p.src;
+    loadingPhotos.push(p);
+  }
+  out.loadingPhotos = loadingPhotos.length ? loadingPhotos : photos.slice(0, 3).map((p) => ({ ...p }));
   const bv = base.video || {};
   const dv = doc.video || {};
   const video = { ...bv, title: dv.title, caption: dv.caption, bvid: dv.bvid || '' };
@@ -204,6 +241,9 @@ export async function hydrateContent(doc, base) {
 export async function initContent() {
   const base = clone(window.LOBBY_CONTENT || {});
   base.photos = Array.isArray(base.photos) ? base.photos : [];
+  if (!Array.isArray(base.loadingPhotos) || !base.loadingPhotos.length) {
+    base.loadingPhotos = (base.photos || []).slice(0, 3).map((p) => ({ title: p.title || '', caption: p.caption || '', art: p.art || 'city', aspect: 0.86, seed: p.seed || 1, ...(p.src ? { src: p.src } : {}) }));
+  }
   base.owner = base.owner || {};
   base.video = base.video || {};
   base.music = base.music || {};
@@ -260,6 +300,19 @@ export async function buildPack(doc, base) {
     if (src) item.src = src;
     photos.push(item);
   }
+  const loadingPhotos = [];
+  for (let i = 0; i < (base.loadingPhotos || []).length; i++) {
+    const bp = base.loadingPhotos[i] || {};
+    const dp = doc.loadingPhotos[i] || {};
+    let src = '';
+    if (dp.mediaKey) {
+      const b = await getBlob(dp.mediaKey);
+      if (b) src = await blobToDataURL(b);
+    } else if (dp.srcFromBase) src = bp.src || '';
+    const item = { title: dp.title, caption: dp.caption, art: dp.art || bp.art || 'city', aspect: dp.aspect || 0.86, seed: dp.seed || bp.seed || 1 };
+    if (src) item.src = src;
+    loadingPhotos.push(item);
+  }
   const bv = base.video || {};
   const dv = doc.video || {};
   let vsrc = '';
@@ -278,6 +331,6 @@ export async function buildPack(doc, base) {
     version: 1,
     exportedAt: new Date().toISOString(),
     siteName: doc.siteName, siteNameEn: doc.siteNameEn, tagline: doc.tagline,
-    owner: base.owner || {}, music: base.music || {}, photos, video
+    owner: base.owner || {}, music: base.music || {}, photos, loadingPhotos, video
   };
 }

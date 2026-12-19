@@ -21,7 +21,7 @@
     }
   </script>
 </head>
-<body>
+<body class="booting">
 
   <div id="app">
     <canvas id="scene" tabindex="0" aria-label="夜行大厅 · 可探索的三维空间"></canvas>
@@ -29,11 +29,13 @@
 
   <div id="vignette"></div>
 
-  <!-- ── 白光过场 / 白厅界面 ───────────────────────────── -->
+  <!-- ── 开场加载 / 白光过场 / 白厅界面 ─────────────────── -->
   <div id="veil" aria-hidden="true">
     <div class="veil-inner">
-      <div class="veil-kicker">THE WHITE HALL</div>
-      <div id="veil-text">白光正在凝聚…</div>
+      <div class="veil-kicker" id="veil-kicker">THE NIGHT LOBBY</div>
+      <div id="veil-photos" class="veil-photos"></div>
+      <div id="veil-text">正在点亮大厅…</div>
+      <div class="veil-progress" id="veil-progress"><i id="veil-bar"></i></div>
     </div>
   </div>
   <div id="museum-ui" aria-hidden="true">
@@ -44,7 +46,7 @@
     <div class="museum-foot">
       <span id="museum-hint">
         <span class="m-hint-desk">W A S D 移动 · 鼠标环视 · 按 E 返回大厅</span>
-        <span class="m-hint-touch">左下摇杆移动 · 画面右侧拖动环视 · 点「返回大厅」</span>
+        <span class="m-hint-touch">右下摇杆移动 · 画面拖动环视 · 点「返回大厅」</span>
       </span>
       <button id="btn-exit-museum" type="button" class="btn small ghost">← 返回大厅</button>
     </div>
@@ -112,7 +114,7 @@
         <kbd>鼠标</kbd><span>环顾四周，把准星对准感兴趣的东西</span>
         <kbd>E / 左键</kbd><span>和准星对准的东西互动</span>
         <kbd>G</kbd><span>打开场景工坊，自己调这座大厅</span>
-        <kbd>C</kbd><span>打开内容工坊：换本地照片、上传本地视频、改文案</span>
+        <kbd>C</kbd><span>打开内容工坊：换本地照片、改文案</span>
         <kbd>Esc</kbd><span>释放鼠标 / 暂停</span>
       </div>
     </div>

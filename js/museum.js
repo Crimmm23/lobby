@@ -27,7 +27,7 @@ function texFrom(w, h, draw) {
   return tex;
 }
 
-export async function createMuseum({ renderer, onProgress } = {}) {
+export async function createMuseum({ renderer, onProgress, modelBytes } = {}) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0xffffff);
 
@@ -213,10 +213,16 @@ export async function createMuseum({ renderer, onProgress } = {}) {
   // ── 3DGS 展品：从 model.ply 转换来的 model.spz ──
   const spark = new SparkRenderer({ renderer });
   scene.add(spark);
-  const splat = new SplatMesh({
-    url: MODEL.url,
-    onProgress: (ev) => { try { if (onProgress) onProgress(ev); } catch (e) {} },
-  });
+  let splat;
+  try {
+    const bytes = modelBytes ? await modelBytes : null;
+    splat = bytes
+      ? new SplatMesh({ fileBytes: bytes, fileName: 'person.spz' })
+      : new SplatMesh({ url: MODEL.url, onProgress: (ev) => { try { if (onProgress) onProgress(ev); } catch (e) {} } });
+  } catch (e) {
+    console.warn('3DGS 预下载数据不可用，回退到 URL 加载', e);
+    splat = new SplatMesh({ url: MODEL.url, onProgress: (ev) => { try { if (onProgress) onProgress(ev); } catch (e) {} } });
+  }
   scene.add(splat);
   await splat.initialized;
 

@@ -45,6 +45,14 @@ window.LOBBY_CONTENT = {
     { title: '生日',         caption: '愿望说出来就不灵了，所以只给你看照片。',         art: 'cake',    aspect: 1.1,  seed: 62 }
   ],
 
+  // ── 开场加载画面上的三张相纸（可随时换图、改标题和说明）────
+  // 在「内容工坊 → 加载画面照片」里就能直接改；默认给三张手绘占位。
+  loadingPhotos: [
+    { title: '凌晨两点', caption: '最后一班地铁开走以后，城市才慢慢露出它的轮廓。', art: 'city',  aspect: 0.86, seed: 3  },
+    { title: '老唱片',   caption: '唱针落下，旧时光开始转。',                       art: 'vinyl', aspect: 0.86, seed: 49 },
+    { title: '夏夜',     caption: '抬头的时候，刚好有流星经过。',                   art: 'stars', aspect: 0.86, seed: 26 }
+  ],
+
   // ── 复古电视（东墙）───────────────────────────────────
   // 把 B 站视频的 BV 号贴进 bvid；直接贴分享链接也行。
   video: {

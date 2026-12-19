@@ -139,6 +139,40 @@ export function createContentStudio(opts) {
     }).join('');
   }
 
+  function loadingThumb(i) {
+    const p = (content.loadingPhotos || [])[i] || {};
+    if (p.src) return p.src;
+    const key = `L|${p.art || 'city'}|${p.aspect || 0.86}|${p.seed || i + 1}`;
+    if (thumbCache.has(key)) return thumbCache.get(key);
+    let u = '';
+    try { u = drawPlaceholder(p.art || 'city', p.aspect || 0.86, p.seed || i + 1).toDataURL('image/jpeg', 0.8); } catch (e) { u = ''; }
+    thumbCache.set(key, u);
+    return u;
+  }
+
+  function loadingRows() {
+    return (doc.loadingPhotos || []).map((dp, i) => {
+      const tag = dp.mediaKey ? '本机照片' : (dp.srcFromBase ? '已有图片' : '手绘占位');
+      return `
+        <details class="cs-photo cs-loading${dp.mediaKey ? ' local' : ''}" data-i="${i}"${i === openIndex ? ' open' : ''}>
+          <summary>
+            <img class="cs-thumb" src="${esc(loadingThumb(i))}" alt="">
+            <span class="cs-photo-t"><b>${pad2(i + 1)}</b><span class="cs-photo-title">${esc(dp.title || '未命名')}</span></span>
+            <span class="cs-photo-tag">${tag}</span>
+          </summary>
+          <div class="cs-photo-body">
+            <label class="cs-field"><span>相纸上的标题</span><input type="text" data-loading-title="${i}" maxlength="30" value="${esc(dp.title)}" autocomplete="off"></label>
+            <label class="cs-field"><span>相纸下的小字</span><textarea rows="2" data-loading-caption="${i}" maxlength="120">${esc(dp.caption)}</textarea></label>
+            <div class="cs-row">
+              <label class="btn ghost small cs-upload">换成本地图片<input type="file" accept="image/*" data-loading-file="${i}" hidden></label>
+              <button type="button" class="btn ghost small" data-loading-reset="${i}">恢复这一张</button>
+            </div>
+            <p class="cs-hint">出现在开场加载画面的白色相纸上（竖版 21:25 居中裁切）。换完刷新页面就能看到。</p>
+          </div>
+        </details>`;
+    }).join('');
+  }
+
   function render() {
     const oldBody = el.querySelector('.cs-body');
     const oldScroll = oldBody ? oldBody.scrollTop : 0;
@@ -170,6 +204,12 @@ export function createContentStudio(opts) {
         <section class="st-section cs-section">
           <h3>照片墙 <em>${pad2((doc.photos || []).length)} 张 · 换图自动裁切压缩</em></h3>
           <div class="cs-photos">${photoRows()}</div>
+        </section>
+
+        <section class="st-section cs-section">
+          <h3>加载画面照片 <em>开场加载时出现的三张相纸 · 可随时更换</em></h3>
+          <p class="cs-hint">打开网站时，加载画面上会铺着这三张照片；换图或改字后立即保存，刷新页面就能看到。</p>
+          <div class="cs-photos">${loadingRows()}</div>
         </section>
 
         <p class="cs-hint cs-video-off">电视已随家具一起清场，视频位暂时下线；照片墙和文案仍可正常修改。</p>
@@ -279,6 +319,41 @@ export function createContentStudio(opts) {
     toast(`第 ${pad2(i + 1)} 张已恢复默认`);
   }
 
+  async function uploadLoadingPhoto(i, file) {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { toast('请选择图片文件（jpg / png / webp / gif 等）'); return; }
+    if (file.size > 40 * 1048576) { toast('这张图片超过 40 MB，先压缩一下再传吧'); return; }
+    setStatus('正在处理加载画面图片…');
+    try {
+      const blob = await imageToBlob(file, 0.86);
+      const key = `loading-${i}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      await putBlob(key, blob);
+      const old = doc.loadingPhotos[i].mediaKey;
+      doc.loadingPhotos[i].mediaKey = key;
+      doc.loadingPhotos[i].srcFromBase = false;
+      if (old) { try { await delBlob(old); } catch (e) {} revokeUrl(old); }
+      openIndex = i;
+      await apply();
+      render();
+      toast(`加载画面第 ${i + 1} 张已换好（${kb(blob.size)}）`);
+    } catch (e) {
+      console.error(e);
+      setStatus('图片没有处理成功，换一张 jpg / png / webp 试试');
+      toast('图片没有处理成功，换一张试试');
+    }
+  }
+
+  async function resetLoadingPhoto(i) {
+    const dp = docFromBase(base).loadingPhotos[i];
+    const old = doc.loadingPhotos[i].mediaKey;
+    doc.loadingPhotos[i] = dp;
+    if (old) { try { await delBlob(old); } catch (e) {} revokeUrl(old); }
+    openIndex = i;
+    await apply();
+    render();
+    toast(`加载画面第 ${i + 1} 张已恢复默认`);
+  }
+
   async function resetVideo() {
     const old = doc.video.mediaKey;
     doc.video = docFromBase(base).video;
@@ -347,6 +422,8 @@ export function createContentStudio(opts) {
     if (t.closest('#cs-close')) { close(); return; }
     const rp = t.closest('[data-photo-reset]');
     if (rp) { resetPhoto(Number(rp.getAttribute('data-photo-reset'))); return; }
+    const rl = t.closest('[data-loading-reset]');
+    if (rl) { resetLoadingPhoto(Number(rl.getAttribute('data-loading-reset'))); return; }
     if (t.closest('#cs-video-reset')) { resetVideo(); return; }
     if (t.closest('#cs-video-clear')) { clearLocalVideo(); return; }
     if (t.closest('#cs-reset')) { resetAll(); return; }
@@ -381,6 +458,16 @@ export function createContentStudio(opts) {
     }
     const ci = t.getAttribute('data-photo-caption');
     if (ci !== null) { doc.photos[Number(ci)].caption = t.value.slice(0, 180); apply(); }
+    const lti = t.getAttribute('data-loading-title');
+    if (lti !== null) {
+      doc.loadingPhotos[Number(lti)].title = t.value.slice(0, 30);
+      const sum = t.closest('details') && t.closest('details').querySelector('.cs-photo-title');
+      if (sum) sum.textContent = t.value.trim() || '未命名';
+      apply();
+      return;
+    }
+    const lci = t.getAttribute('data-loading-caption');
+    if (lci !== null) { doc.loadingPhotos[Number(lci)].caption = t.value.slice(0, 120); apply(); }
   });
 
   el.addEventListener('change', (e) => {
@@ -390,6 +477,8 @@ export function createContentStudio(opts) {
     if (!f) return;
     const pi = t.getAttribute('data-photo-file');
     if (pi !== null) { uploadPhoto(Number(pi), f); return; }
+    const lpi = t.getAttribute('data-loading-file');
+    if (lpi !== null) { uploadLoadingPhoto(Number(lpi), f); return; }
     if (t.hasAttribute('data-video-file')) uploadVideo(f);
   });
 

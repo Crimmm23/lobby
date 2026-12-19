@@ -265,15 +265,37 @@ export function createWorld(content, hooks = {}) {
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w, ROOM.d), ceilMat);
   ceil.rotation.x = Math.PI / 2; ceil.position.y = ROOM.h; scene.add(ceil);
 
+  // 南墙门洞尺寸（世界坐标）：长方形、纯白、内凹成为一条门廊
+  const GATE_HALF = 1.06, GATE_TOP = 3.78, GATE_DEPTH = 2.6;
   const wallN = BOX(ROOM.w + 0.7, ROOM.h, 0.3, wallMatNS); wallN.position.set(0, ROOM.h / 2, -WALL_Z - 0.15); wallN.receiveShadow = true; scene.add(wallN);
-  const wallS = BOX(ROOM.w + 0.7, ROOM.h, 0.3, wallMatNS); wallS.position.set(0, ROOM.h / 2, WALL_Z + 0.15); wallS.receiveShadow = true; scene.add(wallS);
+  // 南墙不是一整块盒子，而是挖了长方形门洞的一张墙皮；门洞后面是真的门廊
+  {
+    const wS = ROOM.w + 0.7, hS = ROOM.h;
+    const shape = new THREE.Shape();
+    shape.moveTo(-wS / 2, -0.02); shape.lineTo(wS / 2, -0.02); shape.lineTo(wS / 2, hS); shape.lineTo(-wS / 2, hS); shape.closePath();
+    const hole = new THREE.Path();
+    hole.moveTo(-GATE_HALF, 0); hole.lineTo(GATE_HALF, 0); hole.lineTo(GATE_HALF, GATE_TOP); hole.lineTo(-GATE_HALF, GATE_TOP); hole.closePath();
+    shape.holes.push(hole);
+    const geo = new THREE.ShapeGeometry(shape);
+    const p = geo.attributes.position, uv = geo.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + wS / 2) / wS, (p.getY(i) + 0.02) / (hS + 0.02));
+    const wallS = new THREE.Mesh(geo, wallMatNS);
+    wallS.rotation.y = Math.PI;
+    wallS.position.set(0, 0, WALL_Z);
+    wallS.receiveShadow = true;
+    scene.add(wallS);
+  }
   const wallE = BOX(0.3, ROOM.h, ROOM.d + 0.7, wallMatEW); wallE.position.set(WALL_X + 0.15, ROOM.h / 2, 0); wallE.receiveShadow = true; scene.add(wallE);
   const wallW = BOX(0.3, ROOM.h, ROOM.d + 0.7, wallMatEW); wallW.position.set(-WALL_X - 0.15, ROOM.h / 2, 0); wallW.receiveShadow = true; scene.add(wallW);
 
   // 踢脚线与顶线
   const skirtMat = new THREE.MeshStandardMaterial({ color: 0x151b19, roughness: 0.6 });
   const sk1 = BOX(ROOM.w + 0.04, 0.17, 0.06, skirtMat); sk1.position.set(0, 0.085, -WALL_Z + 0.03); scene.add(sk1);
-  const sk2 = BOX(ROOM.w + 0.04, 0.17, 0.06, skirtMat); sk2.position.set(0, 0.085, WALL_Z - 0.03); scene.add(sk2);
+  for (const sx of [-1, 1]) {
+    const sw = (ROOM.w + 0.04) / 2 - GATE_HALF;
+    const sk2 = BOX(sw, 0.17, 0.06, skirtMat);
+    sk2.position.set(sx * (GATE_HALF + sw / 2), 0.085, WALL_Z - 0.03); scene.add(sk2);
+  }
   const sk3 = BOX(0.06, 0.17, ROOM.d + 0.04, skirtMat); sk3.position.set(WALL_X - 0.03, 0.085, 0); scene.add(sk3);
   const sk4 = BOX(0.06, 0.17, ROOM.d + 0.04, skirtMat); sk4.position.set(-WALL_X + 0.03, 0.085, 0); scene.add(sk4);
   const crown = BOX(ROOM.w + 0.04, 0.14, 0.14, skirtMat); crown.position.set(0, ROOM.h - 0.07, -WALL_Z + 0.07); scene.add(crown);
@@ -281,9 +303,13 @@ export function createWorld(content, hooks = {}) {
   const crown3 = BOX(0.14, 0.14, ROOM.d + 0.04, skirtMat); crown3.position.set(WALL_X - 0.07, ROOM.h - 0.07, 0); scene.add(crown3);
   const crown4 = BOX(0.14, 0.14, ROOM.d + 0.04, skirtMat); crown4.position.set(-WALL_X + 0.07, ROOM.h - 0.07, 0); scene.add(crown4);
 
-  // 黄铜腰线 + 转角壁柱（装饰艺术式的竖向节奏）
-  for (const z of [-WALL_Z + 0.035, WALL_Z - 0.035]) {
-    const rail = BOX(ROOM.w - 0.1, 0.028, 0.028, brass); rail.position.set(0, 1.02, z); scene.add(rail);
+  // 黄铜腰线 + 转角壁柱（装饰艺术式的竖向节奏）；南墙腰线在门洞处断开
+  {
+    const rail = BOX(ROOM.w - 0.1, 0.028, 0.028, brass); rail.position.set(0, 1.02, -WALL_Z + 0.035); scene.add(rail);
+    const rh = (ROOM.w - 0.1) / 2 - GATE_HALF - 0.05;
+    for (const sx of [-1, 1]) {
+      const r2 = BOX(rh, 0.028, 0.028, brass); r2.position.set(sx * (GATE_HALF + 0.05 + rh / 2), 1.02, WALL_Z - 0.035); scene.add(r2);
+    }
   }
   for (const x of [-WALL_X + 0.035, WALL_X - 0.035]) {
     const rail = BOX(0.028, 0.028, ROOM.d - 0.1, brass); rail.position.set(x, 1.02, 0); scene.add(rail);
@@ -708,118 +734,125 @@ export function createWorld(content, hooks = {}) {
     register(rg, { id: 'record', type: 'music', prompt: '拨动唱片机 · 午夜电台', marker: [6.3, 1.72, 3.0] });
   }
 
-  // ── 南墙：天堂之门 THE GATE OF LIGHT ────────────────
-  // 从大厅看，门洞被白光的薄幕遮住——看不见里面，只看见光漫出来
+  // ── 南墙：白光之门 THE WHITE GATE ─────────────────────
+  // 长方形、无花纹、无拱。墙上真开了一个洞，里面是一条逐渐变白的门廊：
+  // 从大厅望进去有真实的纵深，尽头只有过曝的白光——看不到后面有什么。
   {
     const gate = new THREE.Group();
-    // 光幕：不透明 shader 面片（拱形轮廓之外 discard）
-    gateMat = new THREE.ShaderMaterial({
-      uniforms: { uTime: { value: 0 } },
-      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: [
-        'varying vec2 vUv;',
-        'uniform float uTime;',
-        'float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
-        'float noise(vec2 p){',
-        '  vec2 i = floor(p), f = fract(p);',
-        '  f = f * f * (3.0 - 2.0 * f);',
-        '  float a = hash(i), b = hash(i + vec2(1.0, 0.0)), c = hash(i + vec2(0.0, 1.0)), d = hash(i + vec2(1.0, 1.0));',
-        '  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);',
-        '}',
-        'void main(){',
-        '  vec2 uv = vUv;',
-        '  float hx = (uv.x - 0.5) * 2.24;',
-        '  float yy = uv.y * 3.98 + 0.05;',
-        '  float archTop = 2.95 + sqrt(max(0.0, 1.12 * 1.12 - hx * hx));',
-        '  if (yy > archTop) discard;',
-        '  float d = length(vec2(hx / 1.35, (uv.y - 0.42) * 1.55));',
-        '  vec3 base = mix(vec3(1.0, 0.955, 0.84), vec3(1.0, 0.99, 0.955), smoothstep(0.0, 0.95, d));',
-        '  float core = smoothstep(0.95, 0.0, d);',
-        '  base += vec3(1.0, 0.95, 0.8) * core * (0.26 + 0.05 * sin(uTime * 0.7));',
-        '  float ang = atan(hx, uv.y * 1.4 + 0.25);',
-        '  float rays = 0.5 + 0.5 * sin(ang * 30.0 + sin(ang * 7.0 + uTime * 0.22) * 1.3 + uTime * 0.1);',
-        '  rays = smoothstep(0.55, 1.0, rays) * smoothstep(1.0, 0.1, uv.y);',
-        '  base += vec3(1.0, 0.965, 0.86) * rays * 0.16;',
-        '  float n = noise(uv * vec2(5.0, 6.0) + vec2(sin(uTime * 0.11) * 0.4, -uTime * 0.07));',
-        '  n = smoothstep(0.35, 0.95, n);',
-        '  base += vec3(1.0, 0.985, 0.94) * n * 0.2 * smoothstep(0.9, 0.15, uv.y);',
-        '  base = mix(base, vec3(0.9, 0.94, 1.0), smoothstep(0.72, 1.05, d) * 0.38);',
-        '  gl_FragColor = vec4(base, 1.0);',
-        '}'
-      ].join('\n')
-    });
-    const veil = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 3.98), gateMat);
-    veil.position.set(0, 0.05 + 1.99, 0.06);
-    gate.add(veil);
+    const z0 = WALL_Z, z1 = WALL_Z + GATE_DEPTH;
+    const midZ = (z0 + z1) / 2;
+    const gw = GATE_HALF, gt = GATE_TOP;
+    const cold = new THREE.Color(0.26, 0.28, 0.32);
+    const hot = new THREE.Color(4.4, 4.55, 4.85);
+    const lightAt = (t) => cold.clone().lerp(hot, Math.pow(Math.max(0, Math.min(1, t)), 1.55));
 
-    // 贴着拱门外缘的 bloom 光晕：光不是把整面墙同比例拉亮，而是从门框边往外柔和衰减
+    // 门廊内壁：顶点色按“进深”从冷灰白过渡到过曝纯白（没有任何纹理/花纹）
+    const tunnelMat = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
+    function addTunnelPlane(geo, pos, rot) {
+      const m = new THREE.Mesh(geo, tunnelMat);
+      m.position.set(pos[0], pos[1], pos[2]);
+      m.rotation.set(rot[0], rot[1], rot[2]);
+      m.updateMatrixWorld(true);
+      const p = geo.attributes.position;
+      const colors = new Float32Array(p.count * 3);
+      const v = new THREE.Vector3();
+      const c = new THREE.Color();
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld);
+        const t = (v.z - z0) / GATE_DEPTH;
+        c.copy(lightAt(t));
+        colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      gate.add(m);
+      return m;
+    }
+    addTunnelPlane(new THREE.PlaneGeometry(gw * 2, GATE_DEPTH), [gw, gt / 2, midZ], [0, -Math.PI / 2, 0]);   // 右壁
+    addTunnelPlane(new THREE.PlaneGeometry(gw * 2, GATE_DEPTH), [-gw, gt / 2, midZ], [0, Math.PI / 2, 0]);   // 左壁
+    addTunnelPlane(new THREE.PlaneGeometry(gw * 2, GATE_DEPTH), [0, gt, midZ], [Math.PI / 2, 0, 0]);         // 顶
+    addTunnelPlane(new THREE.PlaneGeometry(gw * 2, GATE_DEPTH), [0, 0.001, midZ], [-Math.PI / 2, 0, 0]);     // 底
+
+    // 尽头的纯白高亮（不透明）：再往里什么都没有
+    const endMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(6.2, 6.4, 6.8), toneMapped: false });
+    const endWall = new THREE.Mesh(new THREE.PlaneGeometry(gw * 2 + 0.4, gt + 0.4), endMat);
+    endWall.position.set(0, gt / 2, z1 - 0.004);
+    endWall.rotation.y = Math.PI;
+    gate.add(endWall);
+
+    // 门廊里的三道“退进去”的白色细框：完全无装饰，只负责把纵深感讲清楚
+    const ribAt = [0.16, 0.38, 0.64];
+    for (const t of ribAt) {
+      const s = new THREE.Shape();
+      s.moveTo(-(gw + 0.14), -0.14); s.lineTo(gw + 0.14, -0.14); s.lineTo(gw + 0.14, gt + 0.14); s.lineTo(-(gw + 0.14), gt + 0.14); s.closePath();
+      const h = new THREE.Path();
+      h.moveTo(-(gw - 0.065), 0.065); h.lineTo(gw - 0.065, 0.065); h.lineTo(gw - 0.065, gt - 0.065); h.lineTo(-(gw - 0.065), gt - 0.065); h.closePath();
+      s.holes.push(h);
+      const ribMat = new THREE.MeshBasicMaterial({ color: lightAt(t).multiplyScalar(1.22), toneMapped: false });
+      const rib = new THREE.Mesh(new THREE.ShapeGeometry(s), ribMat);
+      rib.rotation.y = Math.PI;
+      rib.position.set(0, 0, z0 + GATE_DEPTH * t);
+      gate.add(rib);
+    }
+
+    // 门套：简洁的象牙白矩形线条（无拱、无花纹），比墙面微微凸出
+    const trimMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.35, 1.38, 1.45), toneMapped: false });
+    const jambL = RBOX(0.12, gt, 0.14, trimMat, 0.012); jambL.position.set(-(gw + 0.06), gt / 2, WALL_Z - 0.066); gate.add(jambL);
+    const jambR = jambL.clone(); jambR.position.x = gw + 0.06; gate.add(jambR);
+    const lintel = RBOX(gw * 2 + 0.24, 0.13, 0.14, trimMat, 0.012); lintel.position.set(0, gt + 0.065, WALL_Z - 0.066); gate.add(lintel);
+
+    // 贴着长方形门口往外溢的 bloom（矩形距离场，纯白）
     const rimMat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+      uniforms: { uHalf: { value: gw }, uTop: { value: gt } },
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: [
-        'varying vec2 vUv;',
+        'varying vec2 vUv; uniform float uHalf; uniform float uTop;',
         'void main(){',
-        '  float hx = (vUv.x - 0.5) * 5.8;',
-        '  float yy = vUv.y * 5.4;',
-        '  float ax = clamp(abs(hx), 0.0, 1.2);',
-        '  float archTop = 2.97 + sqrt(max(0.0, 1.2 * 1.2 - ax * ax));',
-        '  if (abs(hx) < 1.2 && yy < archTop) discard;',
-        '  float dx = max(abs(hx) - 1.2, 0.0);',
-        '  float dy = max(yy - archTop, 0.0);',
+        '  float hx = (vUv.x - 0.5) * 7.4;',
+        '  float yy = vUv.y * 6.2;',
+        '  if (abs(hx) < uHalf && yy > 0.0 && yy < uTop) discard;',
+        '  float dx = max(abs(hx) - uHalf, 0.0);',
+        '  float dy = max(max(-yy, 0.0), yy - uTop);',
         '  float dist = length(vec2(dx, dy));',
-        '  float glow = exp(-dist * 2.1) + exp(-dist * 0.75) * 0.22;',
-        '  glow *= smoothstep(2.9, 2.05, abs(hx)) * smoothstep(5.4, 4.2, yy);',
-        '  vec3 col = mix(vec3(1.0, 0.90, 0.72), vec3(1.0, 0.985, 0.94), clamp(exp(-dist * 1.5), 0.0, 1.0));',
+        '  float glow = exp(-dist * 2.4) * 0.85 + exp(-dist * 0.7) * 0.22;',
+        '  glow *= smoothstep(3.7, 2.3, abs(hx)) * smoothstep(1.9, 0.6, max(-yy, yy - uTop));',
+        '  vec3 col = mix(vec3(0.94, 0.965, 1.0), vec3(1.0, 0.985, 0.94), clamp(exp(-dist * 2.0), 0.0, 1.0));',
         '  gl_FragColor = vec4(col * glow, 1.0);',
         '}'
       ].join('\n')
     });
-    const rimGlow = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 5.4), rimMat);
-    rimGlow.position.set(0, 2.7, 0.18); rimGlow.renderOrder = 1;
+    const rimGlow = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 6.2), rimMat);
+    rimGlow.position.set(0, 3.1, WALL_Z - 0.074); rimGlow.renderOrder = 1;
     gate.add(rimGlow);
 
-    // 拱门门套：象牙白 → 淡金
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0xe9e1cf, roughness: 0.42, metalness: 0.28, emissive: 0xfff2d8, emissiveIntensity: 0.18 });
-    const jambL = RBOX(0.16, 2.95, 0.2, trimMat, 0.03); jambL.position.set(-1.2, 0.05 + 1.475, 0.07); jambL.castShadow = true; gate.add(jambL);
-    const jambR = jambL.clone(); jambR.position.x = 1.2; gate.add(jambR);
-    const arch = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.085, 10, 48, Math.PI), trimMat);
-    arch.position.set(0, 2.95, 0.07); arch.castShadow = true; gate.add(arch);
-    const keystone = new THREE.Mesh(new THREE.OctahedronGeometry(0.17, 0), brass);
-    keystone.position.set(0, 4.22, 0.12); keystone.scale.set(0.75, 1.25, 0.55); gate.add(keystone);
-    for (const sx of [-1.2, 1.2]) {
-      const foot = RBOX(0.3, 0.12, 0.32, brass, 0.02); foot.position.set(sx, 0.05, 0.1); gate.add(foot);
-    }
+    // 发光薄雾（Sprite 光晕）——从门洞里往外溢出来的白
+    heavenSprites.push(addHalo('heaven', '#ffffff', 0, 2.3, 5.36, 8.8, 0.42));
+    heavenSprites.push(addHalo('heaven', '#fffdf8', 0, 2.0, 5.4, 4.6, 0.42));
+    heavenSprites.push(addHalo('heaven', '#ffffff', 0, 3.9, 5.3, 2.6, 0.3));
 
-    // 发光薄雾（Sprite 光晕）——从门洞往外溢出来的白
-    heavenSprites.push(addHalo('heaven', '#fff4dc', 0, 2.35, 5.28, 8.6, 0.5));
-    heavenSprites.push(addHalo('heaven', '#fffaf0', 0, 2.0, 5.34, 4.6, 0.5));
-    heavenSprites.push(addHalo('heaven', '#ffffff', 0, 4.05, 5.24, 2.3, 0.34));
-
-    // 地面溢光贴图
+    // 地面溢光贴图（纯白）
     const spillTex = ctex(256, 512, (g, w, h) => {
       const rg = g.createRadialGradient(w / 2, h, 12, w / 2, h, w * 0.92);
-      rg.addColorStop(0, 'rgba(255,248,230,0.95)'); rg.addColorStop(0.42, 'rgba(255,244,220,0.3)'); rg.addColorStop(1, 'rgba(255,240,210,0)');
+      rg.addColorStop(0, 'rgba(255,255,255,0.95)'); rg.addColorStop(0.42, 'rgba(250,252,255,0.32)'); rg.addColorStop(1, 'rgba(245,248,255,0)');
       g.fillStyle = rg; g.fillRect(0, 0, w, h);
       g.globalCompositeOperation = 'destination-in';
       const vg = g.createLinearGradient(0, 0, 0, h); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(0.42, 'rgba(0,0,0,0.5)'); vg.addColorStop(1, 'rgba(0,0,0,1)');
       g.fillStyle = vg; g.fillRect(0, 0, w, h);
     });
     const spill = new THREE.Mesh(new THREE.PlaneGeometry(6.9, 8.2), new THREE.MeshBasicMaterial({ map: spillTex, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-    spill.rotation.x = -Math.PI / 2; spill.position.set(0, 0.024, 1.4); spill.renderOrder = 1; scene.add(spill);
+    spill.rotation.x = -Math.PI / 2; spill.position.set(0, 0.024, 1.4); spill.renderOrder = 1; gate.add(spill);
 
     // 从门里涌出来的白光（不受灯光开关影响：它永远亮着）
-    const heavenLight = new THREE.PointLight(0xfff3dc, 85, 22, 2);
-    heavenLight.position.set(0, 2.5, 4.7); scene.add(heavenLight);
-    const heavenWash = new THREE.PointLight(0xfff1dd, 20, 14, 1.5);
-    heavenWash.position.set(0, 2.2, 3.4); scene.add(heavenWash);
-    const heavenSpot = new THREE.SpotLight(0xfff7e8, 80, 20, 1.08, 0.9, 1.5);
-    heavenSpot.position.set(0, 3.35, 5.15); heavenSpot.target.position.set(0, 0.5, 0.4); scene.add(heavenSpot); scene.add(heavenSpot.target);
+    const heavenLight = new THREE.PointLight(0xfff8ee, 78, 24, 2);
+    heavenLight.position.set(0, 2.5, 4.75); gate.add(heavenLight);
+    const heavenWash = new THREE.PointLight(0xfff8f0, 22, 15, 1.5);
+    heavenWash.position.set(0, 2.2, 3.4); gate.add(heavenWash);
+    const heavenSpot = new THREE.SpotLight(0xfffaf2, 72, 22, 1.08, 0.92, 1.5);
+    heavenSpot.position.set(0, 3.35, 5.15); heavenSpot.target.position.set(0, 0.5, 0.4); gate.add(heavenSpot); gate.add(heavenSpot.target);
 
     // 命中盒（只覆盖光门）
-    const gHit = BOX(2.42, 4.0, 0.4, hitMat); gHit.position.set(0, 2.0, 0.12); gate.add(gHit);
+    const gHit = BOX(gw * 2 + 0.3, gt + 0.15, 0.5, hitMat); gHit.position.set(0, gt / 2, WALL_Z - 0.12); gate.add(gHit);
 
-    gate.position.set(0, 0, WALL_Z - 0.03);
-    gate.rotation.y = Math.PI;
     scene.add(gate);
     register(gate, { id: 'heaven', type: 'museum', prompt: '踏入白光' });
 
