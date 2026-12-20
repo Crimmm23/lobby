@@ -17,25 +17,25 @@ export function loadStoredScene() {
 
 const PRESETS = [
   {
-    id: 'midnight', name: '午夜大厅', desc: '青绿墙纸 · 暖金吊灯',
+    id: 'midnight', name: '午夜大厅', desc: '青绿 · 暖金',
     colors: { wall: '#2e5250', metal: '#b79055', velvet: '#2b4a43', velvetDeep: '#203a35', lamp: '#ffb070', moon: '#86a8ff', candle: '#ff9a55' },
     look: { exposure: 1.82, saturation: 1.08, warm: 0.5, grain: 0.4, ink: 0.48, vignette: 0.45 },
     intensity: 1.04, lights: true
   },
   {
-    id: 'piltover', name: '皮城金辉', desc: '象牙墙纸 · 鎏金与香槟光',
+    id: 'piltover', name: '皮城金辉', desc: '象牙 · 鎏金',
     colors: { wall: '#6f6047', metal: '#d8b25c', velvet: '#6b2f2c', velvetDeep: '#3d1e20', lamp: '#ffd9a0', moon: '#bcd4ff', candle: '#ffb060' },
     look: { exposure: 1.66, saturation: 1.12, warm: 0.68, grain: 0.34, ink: 0.4, vignette: 0.38 },
     intensity: 1.06, lights: true
   },
   {
-    id: 'zaun', name: '祖安霓虹', desc: '深青暗墙 · 海克斯绿与紫月',
+    id: 'zaun', name: '祖安霓虹', desc: '深青 · 霓虹',
     colors: { wall: '#2c4644', metal: '#7cc3a5', velvet: '#3c2b5e', velvetDeep: '#1c1433', lamp: '#93e6bd', moon: '#9a7ce0', candle: '#f07a9e' },
     look: { exposure: 1.70, saturation: 1.08, warm: 0.42, grain: 0.46, ink: 0.52, vignette: 0.46 },
     intensity: 1.0, lights: true
   },
   {
-    id: 'mist', name: '雾港清晨', desc: '灰蓝墙纸 · 柔和晨光',
+    id: 'mist', name: '雾港清晨', desc: '灰蓝 · 晨光',
     colors: { wall: '#5b6b6e', metal: '#c9b27a', velvet: '#4a5a63', velvetDeep: '#2c3a42', lamp: '#ffe0b0', moon: '#bcd8ff', candle: '#ffc080' },
     look: { exposure: 1.92, saturation: 1.02, warm: 0.46, grain: 0.32, ink: 0.4, vignette: 0.34 },
     intensity: 1.02, lights: true
@@ -46,17 +46,17 @@ const COLOR_META = [
   ['wall', '墙纸'],
   ['metal', '金属'],
   ['velvet', '丝绒'],
-  ['velvetDeep', '丝绒暗部'],
+  ['velvetDeep', '暗部'],
   ['lamp', '灯光'],
-  ['moon', '月光 / 窗']
+  ['moon', '月光']
 ];
 
 const LOOK_SLIDERS = [
   ['exposure', '曝光', 1.0, 2.6, 0.01],
-  ['saturation', '色彩浓度', 0.7, 1.6, 0.01],
-  ['grain', '笔触颗粒', 0, 1, 0.01],
-  ['ink', '墨线勾边', 0, 1, 0.01],
-  ['vignette', '四周暗角', 0, 1, 0.01],
+  ['saturation', '饱和度', 0.7, 1.6, 0.01],
+  ['grain', '颗粒', 0, 1, 0.01],
+  ['ink', '墨线', 0, 1, 0.01],
+  ['vignette', '暗角', 0, 1, 0.01],
   ['warm', '暖调', 0, 1, 0.01]
 ];
 
@@ -73,9 +73,7 @@ export function createStudio({ world, toast, canOpen, onOpen, onClose }) {
   panel.innerHTML = `
     <div class="st-head">
       <div>
-        <div class="st-kicker">THE SCENE WORKSHOP</div>
         <h2>场景工坊</h2>
-        <p class="st-sub">配色、灯光、滤镜、唱片机和小摆设都可以随手改。改动会自动记在这台设备上。</p>
       </div>
       <button id="studio-close" class="st-close" type="button" title="关闭工坊 (Esc)" aria-label="关闭工坊">×</button>
     </div>
@@ -94,29 +92,27 @@ export function createStudio({ world, toast, canOpen, onOpen, onClose }) {
       </section>
       <section class="st-section">
         <h3>陈设摆位</h3>
-        <p class="st-note">大厅里只留了唱片机；挪动它时，你走进大厅后也会被它挡住。</p>
         <div id="st-props"></div>
       </section>
       <section class="st-section">
         <h3>装饰小物</h3>
-        <p class="st-note">海克斯水晶、烛台、旧书、地球仪和花瓶，最多 24 件。</p>
         <div class="st-decor-add">
           <select id="st-decor-type" aria-label="装饰小物类型"></select>
-          <button id="st-decor-add" class="btn small primary" type="button">放入一件</button>
-          <button id="st-decor-rand" class="btn small ghost" type="button">随机点缀</button>
+          <button id="st-decor-add" class="btn small primary" type="button">添加</button>
+          <button id="st-decor-rand" class="btn small ghost" type="button">随机</button>
         </div>
         <div id="st-decor-list"></div>
       </section>
     </div>
     <div class="st-foot">
       <div class="st-foot-btns">
-        <button id="st-save" class="btn small primary" type="button">保存到本机</button>
+        <button id="st-save" class="btn small primary" type="button">保存</button>
         <button id="st-export" class="btn small" type="button">导出 JSON</button>
         <button id="st-import-btn" class="btn small" type="button">导入 JSON</button>
         <input id="st-import" type="file" accept=".json,application/json" hidden>
-        <button id="st-reset" class="btn small ghost" type="button">恢复默认</button>
+        <button id="st-reset" class="btn small ghost" type="button">重置</button>
       </div>
-      <div id="st-status" class="st-status">改动会保存在这台设备的浏览器里</div>
+      <div id="st-status" class="st-status">自动保存在本机</div>
     </div>`;
 
   function setStatus(text, sticky) {
@@ -127,7 +123,7 @@ export function createStudio({ world, toast, canOpen, onOpen, onClose }) {
     if (!sticky) {
       statusTimer = setTimeout(() => {
         const e = $('#st-status');
-        if (e) e.textContent = '改动会保存在这台设备的浏览器里';
+        if (e) e.textContent = '自动保存在本机';
       }, 5000);
     }
   }
@@ -141,7 +137,7 @@ export function createStudio({ world, toast, canOpen, onOpen, onClose }) {
 
     $('#st-look').innerHTML = `
       <div class="st-toggle-row">
-        <label class="st-check"><input type="checkbox" data-look="filter"><span>油画后期（笔触墨线）</span></label>
+        <label class="st-check"><input type="checkbox" data-look="filter"><span>油画后期</span></label>
         <label class="st-check"><input type="checkbox" data-lights><span>大厅灯光</span></label>
       </div>
       ${LOOK_SLIDERS.map(([k, label, min, max, step]) =>
@@ -152,8 +148,8 @@ export function createStudio({ world, toast, canOpen, onOpen, onClose }) {
       <div class="st-prop" data-prop-card="${p.id}">
         <div class="st-prop-head"><b>${p.label}</b><button class="st-mini" type="button" data-prop-reset="${p.id}">复位</button></div>
         <div class="st-grid">
-          <label><span>左右 x</span><input type="range" data-prop="${p.id}" data-k="x" min="-2.6" max="2.6" step="0.05"></label>
-          <label><span>前后 z</span><input type="range" data-prop="${p.id}" data-k="z" min="-2.6" max="2.6" step="0.05"></label>
+          <label><span>左右</span><input type="range" data-prop="${p.id}" data-k="x" min="-2.6" max="2.6" step="0.05"></label>
+          <label><span>前后</span><input type="range" data-prop="${p.id}" data-k="z" min="-2.6" max="2.6" step="0.05"></label>
           ${p.rotatable ? `<label><span>朝向</span><input type="range" data-prop="${p.id}" data-k="ry" min="-3.14" max="3.14" step="0.02"></label>` : ''}
           <label><span>大小</span><input type="range" data-prop="${p.id}" data-k="s" min="0.55" max="1.5" step="0.01"></label>
         </div>
@@ -172,9 +168,9 @@ export function createStudio({ world, toast, canOpen, onOpen, onClose }) {
           cfg = world.applySceneConfig(raw);
           syncFromConfig();
           scheduleSave();
-          toast('已导入场景配置');
+          toast('已导入');
         } catch (err) {
-          toast('这不是有效的场景 JSON 文件');
+          toast('无效的 JSON');
         }
         e.target.value = '';
       };
@@ -195,13 +191,13 @@ export function createStudio({ world, toast, canOpen, onOpen, onClose }) {
       return `<div class="st-decor" data-decor-card="${i}">
         <div class="st-prop-head"><b>${i + 1}. ${meta ? meta.label : it.type}</b><button class="st-mini" type="button" data-decor-del="${i}">移除</button></div>
         <div class="st-grid">
-          <label><span>左右 x</span><input type="range" data-decor="${i}" data-dk="x" min="-6.2" max="6.2" step="0.05"></label>
-          <label><span>前后 z</span><input type="range" data-decor="${i}" data-dk="z" min="-4.8" max="4.8" step="0.05"></label>
+          <label><span>左右</span><input type="range" data-decor="${i}" data-dk="x" min="-6.2" max="6.2" step="0.05"></label>
+          <label><span>前后</span><input type="range" data-decor="${i}" data-dk="z" min="-4.8" max="4.8" step="0.05"></label>
           <label><span>朝向</span><input type="range" data-decor="${i}" data-dk="ry" min="-3.14" max="3.14" step="0.02"></label>
           <label><span>大小</span><input type="range" data-decor="${i}" data-dk="s" min="0.4" max="2" step="0.01"></label>
         </div>
       </div>`;
-    }).join('') : '<p class="st-empty">还空着。挑一件海克斯小物，找个角落放下吧。</p>';
+    }).join('') : '<p class="st-empty">空。</p>';
     panel.querySelectorAll('[data-decor]').forEach((el) => {
       const it = cfg.decor[+el.dataset.decor];
       if (it) el.value = it[el.dataset.dk];
@@ -239,7 +235,7 @@ export function createStudio({ world, toast, canOpen, onOpen, onClose }) {
 
   function scheduleSave() {
     clearTimeout(saveTimer);
-    setStatus('正在记下这版布置…');
+    setStatus('保存中…');
     saveTimer = setTimeout(saveNow, 350);
   }
 
@@ -248,9 +244,9 @@ export function createStudio({ world, toast, canOpen, onOpen, onClose }) {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify(cfg));
       const d = new Date();
-      setStatus('已自动保存 · ' + d.toLocaleTimeString('zh-CN', { hour12: false }));
+      setStatus('已保存 ' + d.toLocaleTimeString('zh-CN', { hour12: false }));
     } catch (e) {
-      setStatus('浏览器不允许本地存储，请用「导出 JSON」备份', true);
+      setStatus('本机存储不可用，请导出 JSON', true);
     }
   }
 
@@ -276,7 +272,7 @@ export function createStudio({ world, toast, canOpen, onOpen, onClose }) {
 
   function addDecor(type, silent) {
     if (cfg.decor.length >= 24) {
-      if (!silent) toast('最多放 24 件摆件');
+      if (!silent) toast('最多 24 件');
       return false;
     }
     const idx = cfg.decor.length;
@@ -291,7 +287,7 @@ export function createStudio({ world, toast, canOpen, onOpen, onClose }) {
     if (!silent) {
       renderDecorList();
       const meta = DECOR_META.find((m) => m.id === type);
-      toast('已放入 ' + (meta ? meta.label : type) + ' · 拖动滑块把它摆到喜欢的位置');
+      toast('已放入 ' + (meta ? meta.label : type));
     }
     return true;
   }
@@ -306,9 +302,9 @@ export function createStudio({ world, toast, canOpen, onOpen, onClose }) {
     }
     if (added) {
       renderDecorList();
-      toast('已随机点缀 ' + added + ' 件小物');
+      toast('已随机添加 ' + added + ' 件');
     } else {
-      toast('最多放 24 件摆件');
+      toast('最多 24 件');
     }
   }
 
@@ -323,7 +319,7 @@ export function createStudio({ world, toast, canOpen, onOpen, onClose }) {
       URL.revokeObjectURL(a.href);
       a.remove();
     }, 800);
-    toast('已导出 night-lobby-scene.json');
+    toast('已导出 JSON');
   }
 
   function open() {
@@ -331,7 +327,7 @@ export function createStudio({ world, toast, canOpen, onOpen, onClose }) {
     if (!panel.classList.contains('hidden')) return;
     cfg = world.getSceneConfig();
     syncFromConfig();
-    setStatus('改动会保存在这台设备的浏览器里', true);
+    setStatus('自动保存在本机', true);
     panel.classList.remove('hidden');
     panel.setAttribute('aria-hidden', 'false');
     requestAnimationFrame(() => panel.classList.add('show'));
@@ -417,17 +413,17 @@ export function createStudio({ world, toast, canOpen, onOpen, onClose }) {
     if (b.dataset.preset) { applyPreset(b.dataset.preset); return; }
     if (b.id === 'st-save') {
       saveNow();
-      toast('已保存到这台设备');
+      toast('已保存');
       return;
     }
     if (b.id === 'st-export') { exportJson(); return; }
     if (b.id === 'st-import-btn') { $('#st-import').click(); return; }
     if (b.id === 'st-reset') {
-      if (window.confirm('恢复默认的「午夜大厅」？你现在的配色与摆件会被替换（可以先用「导出 JSON」备份）。')) {
+      if (window.confirm('重置为「午夜大厅」？')) {
         cfg = world.applySceneConfig(JSON.parse(JSON.stringify(DEFAULT_SCENE)));
         syncFromConfig();
         scheduleSave();
-        toast('已恢复默认场景');
+        toast('已重置');
       }
       return;
     }

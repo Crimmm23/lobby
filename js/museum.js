@@ -154,9 +154,6 @@ export async function createMuseum({ renderer, onProgress, modelBytes } = {}) {
     g.fillStyle = '#d2cfc7';
     g.font = "500 84px 'Cormorant Garamond', Georgia, serif";
     g.fillText('W H I T E   H A L L', w / 2, 150);
-    g.fillStyle = '#b9b5ab';
-    g.font = "400 36px 'ZCOOL XiaoWei', 'Noto Serif SC', serif";
-    g.fillText('白 厅 · 展 品 0 1', w / 2, 244);
   });
   const title = new THREE.Mesh(
     new THREE.PlaneGeometry(4.8, 1.5),
@@ -180,9 +177,6 @@ export async function createMuseum({ renderer, onProgress, modelBytes } = {}) {
     g.textAlign = 'center'; g.fillStyle = '#7f7767';
     g.font = "400 44px 'ZCOOL XiaoWei', serif";
     g.fillText('归 途', w / 2, top + r + 76);
-    g.fillStyle = '#8e8778';
-    g.font = "italic 400 26px 'Cormorant Garamond', serif";
-    g.fillText('the way back', w / 2, top + r + 114);
   });
   const door = new THREE.Mesh(
     new THREE.PlaneGeometry(3.4, 6.0),
@@ -195,14 +189,9 @@ export async function createMuseum({ renderer, onProgress, modelBytes } = {}) {
     g.clearRect(0, 0, w, h);
     g.textAlign = 'center'; g.textBaseline = 'alphabetic';
     g.fillStyle = '#8f8a80';
-    g.font = "500 88px 'Cormorant Garamond', Georgia, serif";
-    g.fillText('0 1', w / 2, 108);
     g.fillStyle = '#7d786e';
-    g.font = "400 44px 'ZCOOL XiaoWei', 'Noto Serif SC', serif";
-    g.fillText('未 命 名 的 人', w / 2, 180);
-    g.fillStyle = '#a39d92';
-    g.font = "italic 400 26px 'Cormorant Garamond', Georgia, serif";
-    g.fillText('a digital being, remembered in light — 2026', w / 2, 232);
+    g.font = "400 58px 'ZCOOL XiaoWei', 'Noto Serif SC', serif";
+    g.fillText('未 命 名 的 人', w / 2, 150);
   });
   const label = new THREE.Mesh(
     new THREE.PlaneGeometry(2.3, 0.575),

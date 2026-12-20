@@ -56,24 +56,24 @@ let errShown = false;
 async function boot() {
   // 开场加载画面：先铺上三张相纸（默认或上次改好的），再慢慢点亮大厅
   applyVeilPhotos();
-  setBootProgress(8, '正在点亮大厅…');
+  setBootProgress(8, '点亮中…');
   try {
     const loaded = await initContent();
     baseContent = loaded.base;
     content = loaded.content;
     contentDoc = loaded.doc;
   } catch (e) {
-    console.warn('内容载入失败，先用默认内容', e);
+    console.warn('内容载入失败', e);
     baseContent = JSON.parse(JSON.stringify(window.LOBBY_CONTENT || {}));
     content = baseContent;
   }
   applyVeilPhotos();
-  setBootProgress(22, '正在搭建大厅…');
+  setBootProgress(22, '搭建中…');
 
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   } catch (e) {
-    showFatal('这个浏览器没有打开 WebGL。请换用电脑上的 Chrome、Edge 或 Safari 最新版。');
+    showFatal('这个浏览器没有启用 WebGL。');
     return;
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -83,18 +83,18 @@ async function boot() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.75;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  setBootProgress(36, '正在布置灯光与陈设…');
+  setBootProgress(36, '布置中…');
 
   // 白厅资源在后台提前下载（与大厅搭建并行），进入时再用 warmMuseum() 等同一份结果
   const modelWarm = fetchModelBytes('./assets/models/person.spz', onMuseumProgress)
-    .catch((e) => { console.warn('3DGS 模型预下载失败，进入时再重试', e); return null; });
+    .catch((e) => { console.warn('模型预加载失败', e); return null; });
   warmMuseum(modelWarm).catch((e) => console.warn('白厅预热失败', e));
 
   try {
     postfx = new LobbyPostFX(renderer);
     postfx.setSize(window.innerWidth, window.innerHeight, renderer.getPixelRatio());
   } catch (e) {
-    console.warn('postfx 初始化失败，用直出渲染', e);
+    console.warn('postfx 初始化失败', e);
     postfx = null;
   }
 
@@ -109,10 +109,10 @@ async function boot() {
     });
   } catch (e) {
     console.error(e);
-    showFatal('大厅搭建失败：' + (e && e.message ? e.message : e));
+    showFatal('搭建失败：' + (e && e.message ? e.message : e));
     return;
   }
-  setBootProgress(62, '正在清扫房间…');
+  setBootProgress(62, '清扫中…');
 
   // 让画布可被键盘/触摸操作
   canvas.setAttribute('tabindex', '0');
@@ -155,7 +155,7 @@ async function boot() {
 
   // 封面文字
   applyContentTexts();
-  setBootProgress(86, '正在挂上门牌…');
+  setBootProgress(86, '挂门牌中…');
   const enterBtn = $('#enter-btn');
   enterBtn.disabled = false;
   enterBtn.textContent = '推 门 进 入';
@@ -166,7 +166,7 @@ async function boot() {
   onResize();
   if (new URLSearchParams(location.search).has('debug')) exposeDebug();
   applyVeilPhotos();
-  setBootProgress(100, '欢迎来到' + (content.siteName || '夜行大厅'));
+  setBootProgress(100, content.siteName || '夜行大厅');
   await wait(420);
   document.body.classList.remove('booting');
 }
@@ -253,15 +253,15 @@ function applyVeilPhotos() {
 }
 
 function onMuseumProgress(ev) {
-  if (!ev || typeof ev.loaded !== 'number' || !ev.total) { setVeil('白光正在凝聚…'); return; }
+  if (!ev || typeof ev.loaded !== 'number' || !ev.total) { setVeil('白光凝聚中'); return; }
   const pct = Math.min(99, Math.round((ev.loaded / ev.total) * 100));
-  setVeil('白光正在凝聚… ' + pct + '%');
+  setVeil('白光凝聚中 ' + pct + '%');
 }
 
 // 提前流式下载 3DGS 模型并报告字节进度；下载结果直接交给 SplatMesh（不必等 Spark 模块就位）
 async function fetchModelBytes(url, onProgress) {
   const res = await fetch(url);
-  if (!res.ok) throw new Error('模型下载失败：' + res.status);
+  if (!res.ok) throw new Error('模型加载失败：' + res.status);
   const total = Number(res.headers.get('content-length')) || 0;
   const reader = res.body.getReader();
   const chunks = [];
@@ -300,7 +300,7 @@ async function enterMuseum() {
   if (!world || !started || museumBusy || place !== 'lobby') return;
   museumBusy = true;
   keys.clear(); velX = 0; velZ = 0;
-  setVeil('白光正在凝聚… 0%');
+  setVeil('白光凝聚中 0%');
   if (veilKicker) veilKicker.textContent = 'THE WHITE HALL';
   document.body.classList.add('whiteout');
   await wait(560);
@@ -312,7 +312,7 @@ async function enterMuseum() {
     if (veilKicker) veilKicker.textContent = 'THE NIGHT LOBBY';
     museumBusy = false;
     setVeil('');
-    toast('白光没有接通：' + (e && e.message ? e.message : e));
+    toast('白光未接通：' + (e && e.message ? e.message : e));
     return;
   }
   lobbySaved = { x: pos.x, z: pos.z, yaw, pitch };
@@ -671,14 +671,14 @@ async function toggleMusic() {
   if (music.playing) {
     music.stop();
     world.setMusicPlaying(false);
-    toast('唱片机停了');
+    toast('已暂停');
   } else {
     const ok = await music.start();
     if (ok) {
       world.setMusicPlaying(true);
-      toast('♪ 午夜电台 · 开始播放');
+      toast('♪ 播放中');
     } else {
-      toast('声音没能启动，再点一次试试');
+      toast('声音未启动，再试一次');
     }
   }
   updateMusicUI();
@@ -701,15 +701,15 @@ function handleInteraction(e) {
   if (e.type === 'museum') { enterMuseum(); return; }
   if (e.type === 'lights') {
     world.setLights(!world.lightsOn);
-    toast(world.lightsOn ? '灯亮了' : '只留一盏烛光');
+    toast(world.lightsOn ? '灯亮了' : '灯灭了');
     return;
   }
   if (e.type === 'window') {
-    openMessage('窗外的夜', '玻璃上有一层薄薄的凉意。远处的桥灯连成一条线，云飘得很慢。<br><span class="dim">—— 这里以后可以放一句你自己想说的话。</span>');
+    openMessage('窗外', '夜深了。');
     return;
   }
   if (e.type === 'door') {
-    openMessage('门口', '你推开门，夜风灌了进来。<br>不过现在，还是先在大厅里再待一会儿吧。<br><span class="dim">—— 这扇门还可以做成跳转到你的博客、简历或者别的链接。</span>');
+    openMessage('门口', '门还关着。');
     return;
   }
 }
@@ -807,7 +807,7 @@ function openAbout() {
   const bio = (o.bio || []).map((s) => `<p>${esc(s)}</p>`).join('');
   const links = (o.links || []).filter((l) => l && l.label).map((l) =>
     `<a class="btn ghost" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener noreferrer">${esc(l.label)} ↗</a>`).join('');
-  const note = o.placeholder ? `<p class="about-note">大厅还在预展，这里的内容会慢慢补全——先四处逛逛吧。</p>` : '';
+  const note = o.placeholder ? `<p class="about-note">预展中。</p>` : '';
   openModal(`
     <div class="about-view">
       ${avatar}
@@ -857,8 +857,7 @@ function openVideo() {
         <div class="fake-sub">COMING SOON</div>
       </div>
       <h2 class="modal-title">${esc(v.title || '午夜放映')}</h2>
-      <p>这里以后会播放我的视频。</p>
-      <p class="dim">屏幕还没接上信号——先去别处逛逛，第一支视频很快会来。</p>
+      <p class="dim">敬请期待。</p>
     </div>`, 'is-video');
 }
 
@@ -871,18 +870,13 @@ function openHelp() {
   if (!started) return;
   openModal(`
     <div class="help-view">
-      <h2 class="modal-title">怎么逛这座大厅</h2>
+      <h2 class="modal-title">操作</h2>
       <ul class="help-list">
-        <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 或方向键 —— 走动（按住 <kbd>Shift</kbd> 走快一点）</li>
-        <li>移动鼠标 —— 环顾四周（如果浏览器不让锁定鼠标，按住左键拖动也能看）</li>
-        <li><kbd>E</kbd> 或 左键 —— 和眼前的东西互动</li>
-        <li><kbd>G</kbd> —— 打开「场景工坊」：换配色、调光与滤镜、挪唱片机、放摆件</li>
-        <li><kbd>C</kbd> —— 打开「内容工坊」：上传本地照片，改照片和封面文案</li>
-        <li><kbd>Esc</kbd> —— 暂停，松开鼠标</li>
+        <li><kbd>W A S D</kbd> 移动 · <kbd>鼠标</kbd> 环视</li>
+        <li><kbd>E</kbd> 互动 · <kbd>Esc</kbd> 暂停</li>
+        <li><kbd>G</kbd> 场景工坊 · <kbd>C</kbd> 内容工坊</li>
       </ul>
-      <p class="dim">大厅里可以：点墙上的任何一张照片看大图；拨动唱片机听「午夜电台」；按门边的灯开关；看看窗外的夜。南墙那扇长方形的纯白门通往「白厅」——走到门前按 <kbd>E</kbd> 就能踏进去。白厅里也能用 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / 方向键或手机摇杆自由走动，按 <kbd>E</kbd> 返回大厅。</p>
-      <p class="dim">场景工坊和内容工坊里的改动会自动保存在这台设备的浏览器里。想让改动出现在别人的电脑上，要在工坊底部导出 JSON / media-pack.json，交给站长重新打包发布。</p>
-      <p class="dim">触屏：左下摇杆走路，右半屏拖动看四周，轻点物品互动。</p>
+      <p class="dim">触屏：摇杆移动 · 拖动环视 · 轻点互动。</p>
     </div>`, 'is-help');
 }
 

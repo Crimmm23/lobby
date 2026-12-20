@@ -1,4 +1,4 @@
-// contentstudio.js — 内容工坊：在网页里直接换照片、放本地视频、改文案
+﻿// contentstudio.js — 内容工坊：在网页里直接换照片、放本地视频、改文案
 import { drawPlaceholder } from './art.js';
 import {
   docFromBase, hydrateContent, saveDoc, clearSavedDoc, buildPack,
@@ -118,7 +118,7 @@ export function createContentStudio(opts) {
   function photoRows() {
     return (doc.photos || []).map((dp, i) => {
       const p = (content.photos || [])[i] || {};
-      const tag = dp.mediaKey ? '本机照片' : (dp.srcFromBase ? '已有图片' : '手绘占位');
+      const tag = dp.mediaKey ? '本地' : (dp.srcFromBase ? '已有' : '占位');
       return `
         <details class="cs-photo${dp.mediaKey ? ' local' : ''}" data-i="${i}"${i === openIndex ? ' open' : ''}>
           <summary>
@@ -128,12 +128,11 @@ export function createContentStudio(opts) {
           </summary>
           <div class="cs-photo-body">
             <label class="cs-field"><span>标题</span><input type="text" data-photo-title="${i}" maxlength="30" value="${esc(dp.title)}" autocomplete="off"></label>
-            <label class="cs-field"><span>照片说明</span><textarea rows="2" data-photo-caption="${i}" maxlength="120">${esc(dp.caption)}</textarea></label>
+            <label class="cs-field"><span>说明</span><textarea rows="2" data-photo-caption="${i}" maxlength="120">${esc(dp.caption)}</textarea></label>
             <div class="cs-row">
-              <label class="btn ghost small cs-upload">换成本地图片<input type="file" accept="image/*" data-photo-file="${i}" hidden></label>
-              <button type="button" class="btn ghost small" data-photo-reset="${i}">恢复这一张</button>
+              <label class="btn ghost small cs-upload">换图<input type="file" accept="image/*" data-photo-file="${i}" hidden></label>
+              <button type="button" class="btn ghost small" data-photo-reset="${i}">恢复</button>
             </div>
-            <p class="cs-hint">按画框比例居中裁切，压缩后存在这台设备的浏览器里。换图后点墙上的相框就能看到。</p>
           </div>
         </details>`;
     }).join('');
@@ -152,7 +151,7 @@ export function createContentStudio(opts) {
 
   function loadingRows() {
     return (doc.loadingPhotos || []).map((dp, i) => {
-      const tag = dp.mediaKey ? '本机照片' : (dp.srcFromBase ? '已有图片' : '手绘占位');
+      const tag = dp.mediaKey ? '本地' : (dp.srcFromBase ? '已有' : '占位');
       return `
         <details class="cs-photo cs-loading${dp.mediaKey ? ' local' : ''}" data-i="${i}"${i === openIndex ? ' open' : ''}>
           <summary>
@@ -161,13 +160,12 @@ export function createContentStudio(opts) {
             <span class="cs-photo-tag">${tag}</span>
           </summary>
           <div class="cs-photo-body">
-            <label class="cs-field"><span>相纸上的标题</span><input type="text" data-loading-title="${i}" maxlength="30" value="${esc(dp.title)}" autocomplete="off"></label>
-            <label class="cs-field"><span>相纸下的小字</span><textarea rows="2" data-loading-caption="${i}" maxlength="120">${esc(dp.caption)}</textarea></label>
+            <label class="cs-field"><span>标题</span><input type="text" data-loading-title="${i}" maxlength="30" value="${esc(dp.title)}" autocomplete="off"></label>
+            <label class="cs-field"><span>小字</span><textarea rows="2" data-loading-caption="${i}" maxlength="120">${esc(dp.caption)}</textarea></label>
             <div class="cs-row">
-              <label class="btn ghost small cs-upload">换成本地图片<input type="file" accept="image/*" data-loading-file="${i}" hidden></label>
-              <button type="button" class="btn ghost small" data-loading-reset="${i}">恢复这一张</button>
+              <label class="btn ghost small cs-upload">换图<input type="file" accept="image/*" data-loading-file="${i}" hidden></label>
+              <button type="button" class="btn ghost small" data-loading-reset="${i}">恢复</button>
             </div>
-            <p class="cs-hint">出现在开场加载画面的白色相纸上（竖版 21:25 居中裁切）。换完刷新页面就能看到。</p>
           </div>
         </details>`;
     }).join('');
@@ -179,57 +177,43 @@ export function createContentStudio(opts) {
     const v = doc.video || {};
     const cv = content.video || {};
     const hasLocalVideo = !!v.mediaKey;
-    const videoHint = hasLocalVideo
-      ? '本地视频已就位（保存在这台设备里）。去大厅点电视就能播放。'
-      : (v.srcFromBase ? '当前播放的是发布包里的视频。' : (v.bvid ? '当前用 B 站视频播放。上传本地视频后会优先播放本地文件。' : '还没有视频 —— 选一个本地 mp4 / webm 试试。'));
+    const videoHint = hasLocalVideo ? '本地视频' : (v.srcFromBase ? '发布包视频' : (v.bvid ? 'B 站视频' : '暂无视频'));
     const cover = cv.poster ? `<img src="${esc(cv.poster)}" alt="视频封面">` : '';
     el.innerHTML = `
       <div class="st-head cs-head">
         <div>
-          <div class="st-kicker">THE CONTENT DESK</div>
           <h2>内容工坊</h2>
         </div>
         <button id="cs-close" class="st-close" type="button" title="关闭（Esc）" aria-label="关闭内容工坊">×</button>
       </div>
       <div class="st-body cs-body">
-        <p class="cs-note">在这里换照片、改文案。改动先留在<b>这台设备</b>上；想让所有人看到，点底部「导出发布包」，把 media-pack.json 放到网站根目录（和 index.html 同一层）。</p>
+        <p class="cs-note">改动在本机生效。发布：导出 media-pack.json，放到网站根目录。</p>
 
         <section class="st-section cs-section">
-          <h3>封面文案</h3>
+          <h3>封面</h3>
           <label class="cs-field"><span>中文站名</span><input id="cs-site-name" type="text" maxlength="24" value="${esc(doc.siteName)}" autocomplete="off"></label>
           <label class="cs-field"><span>英文站名</span><input id="cs-site-en" type="text" maxlength="44" value="${esc(doc.siteNameEn)}" autocomplete="off"></label>
           <label class="cs-field"><span>一句话</span><textarea id="cs-tagline" rows="2" maxlength="90">${esc(doc.tagline)}</textarea></label>
         </section>
 
         <section class="st-section cs-section">
-          <h3>照片墙 <em>${pad2((doc.photos || []).length)} 张 · 换图自动裁切压缩</em></h3>
+          <h3>照片墙 <em>${pad2((doc.photos || []).length)} 张</em></h3>
           <div class="cs-photos">${photoRows()}</div>
         </section>
 
         <section class="st-section cs-section">
-          <h3>加载画面照片 <em>开场加载时出现的三张相纸 · 可随时更换</em></h3>
-          <p class="cs-hint">打开网站时，加载画面上会铺着这三张照片；换图或改字后立即保存，刷新页面就能看到。</p>
+          <h3>加载照片 <em>3 张</em></h3>
           <div class="cs-photos">${loadingRows()}</div>
         </section>
 
-        <p class="cs-hint cs-video-off">电视已随家具一起清场，视频位暂时下线；照片墙和文案仍可正常修改。</p>
-
-        <section class="st-section cs-section cs-publish">
-          <h3>怎么让所有人都看到</h3>
-          <ol>
-            <li>点底部「导出发布包」，得到 <code>media-pack.json</code>。</li>
-            <li>把这个文件上传到网站根目录（和 <code>index.html</code> 同一层），等 1–3 分钟。</li>
-            <li>以后换图、改文案，重复这两步就好。</li>
-          </ol>
-        </section>
       </div>
       <div class="st-foot cs-foot">
         <div class="cs-row cs-foot-btns">
-          <button type="button" class="btn primary" id="cs-export">导出发布包</button>
-          <button type="button" class="btn ghost" id="cs-save">保存到本机</button>
-          <button type="button" class="btn ghost" id="cs-reset">恢复默认内容</button>
+          <button type="button" class="btn primary" id="cs-export">导出</button>
+          <button type="button" class="btn ghost" id="cs-save">保存</button>
+          <button type="button" class="btn ghost" id="cs-reset">重置</button>
         </div>
-        <div class="st-status" id="cs-status">${esc(status || '改动会自动保存在这台设备上')}</div>
+        <div class="st-status" id="cs-status">${esc(status || '自动保存在本机')}</div>
       </div>`;
     const body = el.querySelector('.cs-body');
     if (body) body.scrollTop = oldScroll;
@@ -241,7 +225,7 @@ export function createContentStudio(opts) {
     if (s) s.textContent = msg;
   }
   function saved(ok) {
-    setStatus(ok ? `已保存在这台设备 · ${clockStr()}` : '本机存储空间不足——请尽快导出发布包（改动只留在当前页面）');
+    setStatus(ok ? `已保存 ${clockStr()}` : '存储不足，请导出');
   }
   function scheduleSave() {
     clearTimeout(saveTimer);
@@ -260,9 +244,9 @@ export function createContentStudio(opts) {
 
   async function uploadPhoto(i, file) {
     if (!file) return;
-    if (!file.type.startsWith('image/')) { toast('请选择图片文件（jpg / png / webp / gif 等）'); return; }
-    if (file.size > 40 * 1048576) { toast('这张图片超过 40 MB，先压缩一下再传吧'); return; }
-    setStatus('正在处理图片…');
+    if (!file.type.startsWith('image/')) { toast('请选图片'); return; }
+    if (file.size > 40 * 1048576) { toast('图片超过 40 MB'); return; }
+    setStatus('处理中…');
     try {
       const blob = await imageToBlob(file, doc.photos[i].aspect || 1.2);
       const key = `photo-${i}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -274,19 +258,19 @@ export function createContentStudio(opts) {
       openIndex = i;
       await apply();
       render();
-      toast(`第 ${pad2(i + 1)} 张已换成你的照片（${kb(blob.size)}）`);
+      toast(`第 ${pad2(i + 1)} 张已换好`);
     } catch (e) {
       console.error(e);
-      setStatus('图片没有处理成功，换一张 jpg / png / webp 试试');
-      toast('图片没有处理成功，换一张试试');
+      setStatus('处理失败');
+      toast('处理失败，换一张试试');
     }
   }
 
   async function uploadVideo(file) {
     if (!file) return;
-    if (!file.type.startsWith('video/')) { toast('请选择视频文件（mp4 / webm 等）'); return; }
-    if (file.size > 180 * 1048576) { toast('这个视频超过 180 MB，剪短或压缩一下再传吧'); return; }
-    setStatus('正在收下视频并截取封面…');
+    if (!file.type.startsWith('video/')) { toast('请选视频'); return; }
+    if (file.size > 180 * 1048576) { toast('视频超过 180 MB'); return; }
+    setStatus('处理中…');
     try {
       const blob = file.type ? file : new Blob([file], { type: 'video/mp4' });
       const key = `video-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -299,12 +283,11 @@ export function createContentStudio(opts) {
       if (old) { try { await delBlob(old); } catch (e) {} revokeUrl(old); }
       await apply();
       render();
-      toast(`视频已就位（${kb(file.size)}）· 去大厅点电视看看`);
-      if (file.size > 25 * 1048576) setStatus('提示：视频超过 25 MB，导出的发布包会超过 GitHub 网页单文件上限，建议压缩或剪短。');
+      toast('视频已就位');
     } catch (e) {
       console.error(e);
-      setStatus('视频没有存进去（可能是这台设备的浏览器存储空间不够）');
-      toast('视频上传失败，换个小一点的视频试试');
+      setStatus('存储不足');
+      toast('上传失败，换个小一点的视频');
     }
   }
 
@@ -316,14 +299,14 @@ export function createContentStudio(opts) {
     openIndex = i;
     await apply();
     render();
-    toast(`第 ${pad2(i + 1)} 张已恢复默认`);
+    toast(`第 ${pad2(i + 1)} 张已恢复`);
   }
 
   async function uploadLoadingPhoto(i, file) {
     if (!file) return;
-    if (!file.type.startsWith('image/')) { toast('请选择图片文件（jpg / png / webp / gif 等）'); return; }
-    if (file.size > 40 * 1048576) { toast('这张图片超过 40 MB，先压缩一下再传吧'); return; }
-    setStatus('正在处理加载画面图片…');
+    if (!file.type.startsWith('image/')) { toast('请选图片'); return; }
+    if (file.size > 40 * 1048576) { toast('图片超过 40 MB'); return; }
+    setStatus('处理中…');
     try {
       const blob = await imageToBlob(file, 0.86);
       const key = `loading-${i}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -335,11 +318,11 @@ export function createContentStudio(opts) {
       openIndex = i;
       await apply();
       render();
-      toast(`加载画面第 ${i + 1} 张已换好（${kb(blob.size)}）`);
+      toast(`第 ${i + 1} 张已换好`);
     } catch (e) {
       console.error(e);
-      setStatus('图片没有处理成功，换一张 jpg / png / webp 试试');
-      toast('图片没有处理成功，换一张试试');
+      setStatus('处理失败');
+      toast('处理失败，换一张试试');
     }
   }
 
@@ -351,7 +334,7 @@ export function createContentStudio(opts) {
     openIndex = i;
     await apply();
     render();
-    toast(`加载画面第 ${i + 1} 张已恢复默认`);
+    toast(`第 ${i + 1} 张已恢复`);
   }
 
   async function resetVideo() {
@@ -360,7 +343,7 @@ export function createContentStudio(opts) {
     if (old) { try { await delBlob(old); } catch (e) {} revokeUrl(old); }
     await apply();
     render();
-    toast('视频已恢复默认');
+    toast('已恢复');
   }
 
   async function clearLocalVideo() {
@@ -374,11 +357,11 @@ export function createContentStudio(opts) {
     revokeUrl(old);
     await apply();
     render();
-    toast('已移除本地视频');
+    toast('已移除视频');
   }
 
   async function resetAll() {
-    if (!window.confirm('恢复默认内容？\n\n会清空这台设备上换过的照片、视频和文案，回到默认内容（已经导出的 media-pack.json 不受影响）。')) return;
+    if (!window.confirm('重置为默认内容？')) return;
     clearTimeout(saveTimer);
     clearSavedDoc();
     await clearBlobs();
@@ -388,11 +371,11 @@ export function createContentStudio(opts) {
     content = await hydrateContent(doc, base);
     onChange(content, doc);
     render();
-    toast('已恢复默认内容');
+    toast('已重置');
   }
 
   async function exportPack() {
-    setStatus('正在打包照片和视频…');
+    setStatus('打包中…');
     try {
       const pack = await buildPack(doc, base);
       pack.owner = base.owner || {};
@@ -406,12 +389,12 @@ export function createContentStudio(opts) {
       a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
       const mb = blob.size / 1048576;
-      setStatus(`发布包 ${mb.toFixed(2)} MB · 已下载 media-pack.json，上传到网站根目录即可`);
-      toast(mb > 24 ? `发布包 ${mb.toFixed(1)} MB，超过 GitHub 网页单文件上限，建议换小一点的视频` : '发布包已导出 · 上传到网站根目录即可发布');
+      setStatus(`已导出 media-pack.json（${mb.toFixed(2)} MB）`);
+      toast('已导出，上传到网站根目录');
     } catch (e) {
       console.error(e);
-      setStatus('导出失败，请再试一次');
-      toast('导出失败，请再试一次');
+      setStatus('导出失败');
+      toast('导出失败');
     }
   }
 
@@ -430,7 +413,7 @@ export function createContentStudio(opts) {
     if (t.closest('#cs-export')) { exportPack(); return; }
     if (t.closest('#cs-save')) {
       clearTimeout(saveTimer);
-      (async () => { await apply(); const ok = await saveDoc(doc); saved(ok); toast(ok ? '已保存在这台设备上' : '保存失败：这台设备的浏览器存储空间不足'); })();
+      (async () => { await apply(); const ok = await saveDoc(doc); saved(ok); toast(ok ? '已保存' : '保存失败：存储空间不足'); })();
       return;
     }
     if (t.tagName === 'SUMMARY') {

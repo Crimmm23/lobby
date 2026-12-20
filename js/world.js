@@ -44,14 +44,14 @@ function BOX(w, h, d, mat) { return new THREE.Mesh(new THREE.BoxGeometry(w, h, d
 
 // ── 场景工坊可用的元数据与默认配置 ─────────────────────
 export const PROP_META = [
-  { id: 'record', label: '唱片机与边柜', rotatable: true },
+    { id: 'record', label: '唱片机', rotatable: true },
 ];
 export const DECOR_META = [
-  { id: 'crystal', label: '海克斯水晶' },
-  { id: 'candles', label: '一簇蜡烛' },
-  { id: 'books', label: '旧书堆' },
-  { id: 'globe', label: '旧地球仪' },
-  { id: 'flowers', label: '瓶中花' },
+    { id: 'crystal', label: '水晶' },
+    { id: 'candles', label: '蜡烛' },
+    { id: 'books', label: '旧书' },
+    { id: 'globe', label: '地球仪' },
+    { id: 'flowers', label: '花瓶' },
 ];
 export const DEFAULT_SCENE = {
   version: 1,
@@ -458,7 +458,7 @@ export function createWorld(content, hooks = {}) {
       let x = w / 2 - tw / 2; g.textAlign = 'left';
       for (const ch of title) { g.fillText(ch, x, 108); x += g.measureText(ch).width + sp; }
       g.textAlign = 'center'; g.fillStyle = 'rgba(214,190,150,0.75)'; g.font = `400 34px ${FONT_CJK}`;
-      g.fillText('照 片 墙  ·  每 一 张 都 是 一 个 夜 晚', w / 2, 192);
+      g.fillText('照 片 墙', w / 2, 192);
     });
     const titleMat = new THREE.MeshStandardMaterial({ map: titleTex, roughness: 0.9, emissive: 0xffffff, emissiveMap: titleTex, emissiveIntensity: 0.22 });
     const board = BOX(5.2, 0.82, 0.06, woodDark); board.position.set(0.5, 4.06, -WALL_Z + 0.035); board.castShadow = false; scene.add(board);
@@ -538,7 +538,7 @@ export function createWorld(content, hooks = {}) {
         const plaque = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(0.7, Math.max(0.42, w * 0.62)), 0.115), plaqueMat);
         plaque.position.set(0, -h / 2 - 0.075 - 0.085, 0.045); g.add(plaque);
         scene.add(g);
-        register(g, { id: 'photo-' + i, type: 'photo', index: i, prompt: `查看照片 · 《${p.title || '未命名'}》`, group: g });
+        register(g, { id: 'photo-' + i, type: 'photo', index: i, prompt: '查看照片', group: g });
         photoRefs[i] = { picMat: mat, plaqueTex, plaqueMat, drawPlaque };
         idx++;
       });
@@ -646,7 +646,7 @@ export function createWorld(content, hooks = {}) {
     wg.rotation.y = Math.PI / 2;
     wg.children.forEach((c) => { if (c !== hit && c.isMesh) c.castShadow = false; });
     scene.add(wg);
-    register(wg, { id: 'window', type: 'window', prompt: '看看窗外的夜色', marker: [-6.55, 3.95, 1.2] });
+    register(wg, { id: 'window', type: 'window', prompt: '窗外', marker: [-6.55, 3.95, 1.2] });
   }
 
   // ── 东墙：关于我画框 ─────────────────────────────────
@@ -674,8 +674,6 @@ export function createWorld(content, hooks = {}) {
       tags.forEach((t) => { g.fillStyle = 'rgba(47,74,69,0.9)'; g.beginPath(); g.roundRect(x, 540, chipW, 50, 25); g.fill(); g.fillStyle = '#e9dcbc'; g.fillText(String(t).slice(0, 5), x + chipW / 2, 568); x += chipW + gap; });
       // 分隔线
       g.strokeStyle = 'rgba(58,42,29,0.5)'; g.lineWidth = 2; g.beginPath(); g.moveTo(120, 640); g.lineTo(w - 120, 640); g.stroke();
-      g.fillStyle = 'rgba(44,33,24,0.8)'; g.font = `400 28px ${FONT_CJK}`; g.fillText('点击画框 · 走进这片夜色', w / 2, 706);
-      if (owner.placeholder) { g.fillStyle = 'rgba(120,60,40,0.85)'; g.font = `600 24px ${FONT_CJK}`; g.fillText('故事还在续写', w / 2, 764); }
     });
     const aframe = RBOX(1.6, 2.04, 0.09, woodDark, 0.03); ag.add(aframe);
     const aliner = BOX(1.42, 1.86, 0.012, brass); aliner.position.z = 0.048; ag.add(aliner);
@@ -685,7 +683,7 @@ export function createWorld(content, hooks = {}) {
     ag.position.set(6.94, 2.35, 0.55);
     ag.rotation.y = -Math.PI / 2;
     scene.add(ag);
-    register(ag, { id: 'about', type: 'about', prompt: '看看关于我', marker: [6.52, 3.62, 0.55] });
+    register(ag, { id: 'about', type: 'about', prompt: '关于我', marker: [6.52, 3.62, 0.55] });
   }
 
   // ── 东墙：唱片机 ─────────────────────────────────────
@@ -722,7 +720,7 @@ export function createWorld(content, hooks = {}) {
       const cone2 = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.022, 20), ironDark); cone2.rotation.x = Math.PI / 2; cone2.position.set(sx, 0.4, sz + 0.16); rg.add(cone2);
     }
     // 小立牌
-    const cardTex = ctex(300, 120, (g, w, h) => { g.fillStyle = '#e5d6b2'; g.fillRect(0, 0, w, h); g.strokeStyle = '#3a2a1d'; g.lineWidth = 3; g.strokeRect(5, 5, w - 10, h - 10); g.fillStyle = '#3a2a1d'; g.font = `600 40px ${FONT_CJK}`; g.textAlign = 'center'; g.fillText('午夜电台', w / 2, 56); g.font = `400 20px ${FONT_SERIF}`; g.fillText('click to play · 合成氛围音乐', w / 2, 92); });
+    const cardTex = ctex(300, 120, (g, w, h) => { g.fillStyle = '#e5d6b2'; g.fillRect(0, 0, w, h); g.strokeStyle = '#3a2a1d'; g.lineWidth = 3; g.strokeRect(5, 5, w - 10, h - 10); g.fillStyle = '#3a2a1d'; g.font = `600 40px ${FONT_CJK}`; g.textAlign = 'center'; g.fillText('午夜电台', w / 2, 72); });
     const card = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.15), new THREE.MeshStandardMaterial({ map: cardTex, roughness: 0.9, emissive: 0xffffff, emissiveMap: cardTex, emissiveIntensity: 0.14 }));
     card.position.set(-0.3, 1.0, -0.26); card.rotation.x = -0.5; rg.add(card);
     // 命中盒
@@ -731,7 +729,7 @@ export function createWorld(content, hooks = {}) {
     rg.rotation.y = -Math.PI / 2;
     scene.add(rg);
     propRefs.record = rg;
-    register(rg, { id: 'record', type: 'music', prompt: '拨动唱片机 · 午夜电台', marker: [6.3, 1.72, 3.0] });
+    register(rg, { id: 'record', type: 'music', prompt: '唱片机', marker: [6.3, 1.72, 3.0] });
   }
 
   // ── 南墙：白光之门 THE WHITE GATE ─────────────────────
@@ -854,7 +852,7 @@ export function createWorld(content, hooks = {}) {
     const gHit = BOX(gw * 2 + 0.3, gt + 0.15, 0.5, hitMat); gHit.position.set(0, gt / 2, WALL_Z - 0.12); gate.add(gHit);
 
     scene.add(gate);
-    register(gate, { id: 'heaven', type: 'museum', prompt: '踏入白光' });
+    register(gate, { id: 'heaven', type: 'museum', prompt: '进入白厅' });
 
     // 开关
     const sg = new THREE.Group();
@@ -864,7 +862,7 @@ export function createWorld(content, hooks = {}) {
     sg.position.set(1.55, 1.36, WALL_Z - 0.035);
     sg.rotation.y = Math.PI;
     scene.add(sg);
-    register(sg, { id: 'lights', type: 'lights', prompt: '按一下开关' });
+    register(sg, { id: 'lights', type: 'lights', prompt: '灯' });
   }
 
   // ── 可移动陈设：基准位置 + 配置应用 ───────────────────
@@ -1236,7 +1234,7 @@ export function createWorld(content, hooks = {}) {
       r.drawPlaque(p.title);
       r.plaqueTex.needsUpdate = true;
       const e = interactables.find((it) => it.id === 'photo-' + i);
-      if (e) { e.prompt = `查看照片 · 《${p.title || '未命名'}》`; }
+      if (e) { e.prompt = '查看照片'; }
     }
     if (tvDraw) tvDraw(next.video || {});
   }
